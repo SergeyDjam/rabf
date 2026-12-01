@@ -1,0 +1,232 @@
+# Changelog
+
+Все значимые изменения в этом проекте фиксируются здесь. Формат основан на
+[Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии следуют
+[Semantic Versioning](https://semver.org/lang/ru/).
+
+## Unreleased
+
+### Changed
+
+- GitHub Actions: `actions/checkout` теперь использует `github.ref_name` вместо
+  SHA по умолчанию (устраняет `couldn't find remote ref <sha>` после force-push).
+- Добавлен `.github/workflows/ci.yml` (fmt + build + test + clippy на push/PR).
+- Обновлён `release.yml`: musl-сборка, тесты и загрузка артефакта.
+
+## [0.5.5] — 2026-12-01
+
+### Fixed
+
+- Раскрываются встроенные макросы rpm (`%{_arch}`, `%{_target_cpu}`,
+  `%{_build_arch}`, `%{_host_cpu}`, `%{_sourcedir}`, `%{_topdir}`) через
+  `rpm --eval`. `kernel-%{_arch}.config` → `kernel-x86_64.config`.
+- Добавлен тест раскрытия `%{_arch}`; всего 44 теста.
+
+[0.5.5]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.5
+
+## [0.5.4] — 2026-12-01
+
+### Fixed
+
+- Парсер spec раскрывает **все макросы** `%define`/`%global`, а не только
+  `%{name}`/`%{version}`: `%{kernelversion}`, `%{tar_ver}`, `%{arch_suffix}`
+  и т.п. Раскрытие рекурсивное, с защитой от циклов.
+- `Version: %{kernelversion}` теперь тоже раскрывается в число.
+- URL вида `https://cdn.kernel.org/.../v%{kernelversion}.x/linux-%{tar_ver}.tar.xz`
+  раскрывается до реального адреса и скачивается.
+- Добавлен тест на kernel-спецификацию; всего 43 теста.
+
+[0.5.4]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.4
+
+## [0.5.3] — 2026-11-30
+
+### Changed / Fixed
+
+- `show` без TYPE печатает **все 15 полей модели Project** в том же порядке,
+  что эталон (`id`, `name`, `fullname`, `git_url`, `created_at`, `updated_at`,
+  `visibility`, `ancestry`, `default_branch`, `is_package`, `owner`,
+  `repositories`, `owner_type`, `maintainer`, `project_statistics`).
+- Форматирование значений как в Python: строки без кавычек, `True`/`False`,
+  `None`, репозитории `platform/name`, словари с `u''`, даты — локальное время
+  (`datetime.fromtimestamp()` в эталоне).
+- `show buildlists` использует формат `id (project:arch - status)`.
+- `show build-platforms`/`build-repos` берут данные из
+  `/api/v1/platforms/platforms_for_build.json`, `save-to-*` — из проекта.
+- `serde_json` с `preserve_order` — порядок полей ответа сохраняется.
+- 3 новых теста форматирования `show`; всего 42 теста.
+
+[0.5.3]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.3
+
+## [0.5.2] — 2026-11-30
+
+### Added / Fixed
+
+- `put`: если исходника нет на диске, но он есть в `.abf.yml` с хешем,
+  файл скачивается из FileStore и обрабатывается дальше (вместо «Skipping»).
+- `put`: источники `SourceN: https://...` скачиваются по URL, затем загружаются
+  в FileStore; `.abf.yml` заполняется новым хешем.
+- Тест на мок-сервере: восстановление отсутствующего исходника и обновление
+  `.abf.yml`. Всего 40 тестов.
+
+[0.5.2]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.2
+
+## [0.5.1] — 2026-11-30
+
+### Fixed
+
+- `put`: парсер spec раскрывает rpm-макросы `%{name}` / `%{version}` в именах
+  `Source*`/`Patch*` (как rpm-биндинги в эталоне). Ошибка
+  `%{name}-%{version}.tar.gz does not exist` устранена.
+- `put`: если исходника нет в корне git, файл ищется в `%{_sourcedir}` через
+  `rpm --eval`.
+- Добавлен тест на раскрытие макросов. Всего 39 тестов.
+
+[0.5.1]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.1
+
+## [0.5.0] — 2026-11-30
+
+### Added
+
+- ETag-кэш `/tmp/abf_cache` для GET-запросов: `If-None-Match` и обработка
+  HTTP 304 с телом из кэша (как в `abf/api/jsn.py`). `--clear-cache` очищает
+  каталог.
+- Интерактивная начальная настройка: если конфига нет и stdin — терминал,
+  `rabf` запрашивает URL, логин, пароль, FileStore и значения по умолчанию
+  и сохраняет `~/.config/abf/config.toml`.
+- Источник секретов `kpx` (использует тот же `keepassxc-cli` бэкенд;
+  полноценный KeePassXC Browser API по UNIX-сокету не реализован).
+- Мок-серверные тесты сетевых команд: `search`, `info`, `status`, `publish`,
+  проверка ETag-кэша (5 тестов).
+
+### Verified
+
+- `cargo fmt --all`, `cargo build --release`, `cargo test --release`
+  (38 тестов), `cargo clippy --all-targets --locked -- -D warnings` — успешно.
+
+[0.5.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.0
+
+## [0.4.0] — 2026-11-30
+
+### Added
+
+- Все 29 команд эталонного abf-console-client доступны: добавлены отдельные
+  `proj-alias` и `test` (проверка модели данных через ABF API).
+- `copy --pack` полностью реализован: архив `name-version.tar.gz` и удаление
+  лишних файлов, как в `pack_project()` эталона.
+- Тесты для команд: 26 unit-тестов в модулях, 3 CLI-теста (проверка регистрации
+  всех команд и глобальных опций), 4 интеграционных теста — всего 33.
+- Тесты проверяют URL клонирования и remote, payload pull request'а,
+  эндпоинты add/remove repository, разбор sizes, alias add/remove/locate,
+  упаковку `copy --pack`, error-пути `create`/`mock-urpm`.
+
+### Fixed
+
+- Конфликт clap-ID globals `--config` и `mock-urpm --config`: у команды
+  `mock-urpm` аргумент переименован в `--mock-config` (`-c` сохранён).
+- `tar` больше не ругается на изменяющийся архив: архив создаётся во временном
+  файле вне каталога и затем перемещается на место.
+
+### Verified
+
+- `cargo fmt --all`, `cargo build --release`, `cargo test --release`
+  (33 теста), `cargo clippy --all-targets --locked -- -D warnings` — успешно.
+
+[0.4.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.4.0
+
+## [0.3.0] — 2026-11-28
+
+### Added
+
+- Портированы оставшиеся команды эталонного клиента: `publish`, `search`,
+  `info`, `show`, `alias`, `locate`, `remote`, `update`, `destroy`, `add`,
+  `remove`, `create-empty`, `fork` (включая `proj_alias` через `--alias`),
+  `clean`, `chain-build`, `pullrequest`, `copy`, `rpmbuild`, `mock-urpm`,
+  `create` (импорт SRPM). Всего реализовано 22 команды из 29 эталонных.
+- `src/api/project.rs` — общее разрешение имён проектов и владельцев
+  (`get_id.json`, `search.json`), используется build и новыми командами.
+- `config::write_ini` — запись `~/.abfcfg` и `~/.abf_projects`.
+
+### Known limitations
+
+- Не перенесены внутренняя команда `test`, ETag-кэш `/tmp/abf_cache`,
+  KeePassXC Browser API (`kpx`) и интерактивный first-start.
+- `copy --pack` предупреждает и работает без упаковки; `mock-urpm` и `create`
+  — упрощённые обёртки над системными утилитами.
+
+### Verified
+
+- `cargo fmt --all && cargo build --release && cargo test --release` — успешно, 7 тестов.
+- `cargo clippy --all-targets --locked -- -D warnings` — успешно, 0 предупреждений.
+
+[0.3.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.3.0
+
+## [0.2.1] — 2026-11-28
+
+### Fixed
+
+- Сборка не требовала OpenSSL: удалена зависимость `git2` (`libgit2-sys` →
+  `openssl-sys`/`libz-sys`). Git-операции выполняются через системный `git`,
+  как в эталонном клиенте.
+- `keyring` переведён на чистый Rust-бэкенд `crypto-rust` (без OpenSSL).
+- TLS в `reqwest` — только `rustls-tls` (`default-features = false`).
+
+### Verified
+
+- `cargo fmt --all && cargo build --release && cargo test --release` — успешно
+  (в т.ч. в сборочном окружении rpmbuild `/home/builder/rpmbuild/BUILD/projects/rabf`);
+  3 unit-теста и 4 интеграционных теста прошли. `openssl-sys` в сборке отсутствует.
+
+[0.2.1]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.2.1
+
+## [0.2.0] — 2026-11-27
+
+### Added
+
+- Сверка с эталонным исходным кодом `/config/home/projects/ABF/abf-console-client-src`:
+  `abf.py`, `abf/model.py`, `abf/api/jsn.py`, `abf/console/{config,misc}.py`.
+- Команды `get`, `store`, `status`, `build` (базовая реализация заданий ABF).
+- Поддержка аргументов-хешей `fetch HASH...` (аналог `wget -c --content-disposition`).
+- Пример эталонного INI-конфига `abfcfg.example`.
+- Документация по командам и осознанным отличиям от эталона.
+
+### Changed
+
+- Конфиг: эталонный `~/.abfcfg` — **INI** (схема 4), а не JSON. Миграция
+  переписана на INI-парсер; добавлены `git_uri`, `default_group`, валидация
+  `default_publish_status` и `config_version`.
+- `fetch`: ищет корень git-репозитория, как эталон; скачивание FileStore без
+  Authorization; ошибки скачивания файлов не прерывают остальные.
+- `put`: загрузка выполняется даже без `-m`; по умолчанию берёт только
+  `Source*` из spec (не патчи); `-s` принимает `10k`/`1MiB`; удаление
+  устаревших версий пакета и секции `removed_sources`; флаги эталона
+  `-f/-b/-s/-n/-a`.
+- Загрузка в FileStore: проверка SHA1 через `GET /api/v1/file_stores.json?hash=`
+  перед multipart POST (дедупликация как в эталоне).
+- `Cargo.toml`/`api`: добавлены общие JSON-методы (`get_json`, `post_json`,
+  `put_json`, `delete_json`) для API ABF.
+
+### Fixed
+
+- `human2bytes`: исправлен баг эталона с suffixes.
+- `fetch --only`: отсутствующий ключ теперь корректная ошибка.
+- Первый коммит в репозитории (пустой список родителей) в `git2`-пути.
+
+### Known limitations
+
+- Не перенесены `clean`, `publish`, `chain_build`, `alias`, `remote`, `update`,
+  `search`, `info`, `fork`, `pullrequest`, `create*`, `mock-urpm`, `rpmbuild`.
+- Нет ETag-кэша, KeePassXC Browser API (`kpx`) и интерактивного first-start.
+- Полная автоматическая резолюция `build` (ветка → платформа) упрощена.
+- Сборка и тесты не запускались: в окружении нет `cargo`/`rustc`.
+
+## [0.1.0] — 2026-11-27
+
+### Added
+
+- Репозиторий `rabf` реконструирован из сессии OpenCode «Миграция abf console на Rust»
+  (`ses_8mNTs2cmgv1SkLFsReaOKhEP`, оригинал `ses_nCJzKcqC2UfTQkSXsXcMUApe3a`).
+- `fetch` и `put`, TOML-конфиг, источники секретов, Dockerfile, RPM spec, CI.
+- Документация: `README.md`, `README_ru.md`, `ANALYSIS.md`, `LICENSE` (GPLv3).
+
+[0.2.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.2.0
+[0.1.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.1.0

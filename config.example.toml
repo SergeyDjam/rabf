@@ -1,0 +1,61 @@
+# Пример ~/.config/abf/config.toml
+# При первом запуске rabf автоматически мигрирует классический ~/.abfcfg (INI).
+api_url = "https://abf.rosalinux.ru"
+file_store_url = "http://file-store.rosalinux.ru"
+git_uri = "https://your_login@abf.rosalinux.ru"
+default_group = "your_login"
+default_branch = "master"
+default_build_platform = "rosa2014.1"
+default_publish_status = "default"
+config_version = 4
+
+# Простой вариант: секреты прямо в конфиге
+[login]
+source = "plain"
+value = "your_login"
+
+[password]
+source = "plain"
+value = "your_password"
+
+# Переменные окружения
+# [password]
+# source = "env"
+# value = "ABF_PASSWORD"
+
+# Системное хранилище: "service:username" (по умолчанию service = "rabf")
+# [password]
+# source = "keyring"
+# value = "rabf:your_login"
+
+# Токен ABF (необязателен; API эталонного клиента использует Basic Auth)
+# [token]
+# source = "env"
+# value = "ABF_API_TOKEN"
+
+# KeePassXC через keepassxc-cli
+# [keepassxc]
+# db_path = "/home/user/.local/share/keepassxc/Passwords.kdbx"
+# password_source = { source = "keyring", value = "rabf:keepassxc" }
+#
+# [password]
+# source = "keepassxc"
+# value = "ABF Login"
+# field = "Password"
+
+# KeePassXC Browser API (kpx) — сейчас использует тот же keepassxc-cli бэкенд:
+# [password]
+# source = "kpx"
+# value = "ABF Login"
+# field = "Password"
+
+# HashiCorp Vault KV v1/v2
+# [vault]
+# addr = "https://vault.example.com"
+# token_source = { source = "env", value = "VAULT_TOKEN" }
+# kv_version = 2
+#
+# [password]
+# source = "vault"
+# value = "secret/data/abf"
+# field = "password"

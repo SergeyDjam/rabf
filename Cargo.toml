@@ -1,0 +1,36 @@
+[package]
+name = "rabf"
+version = "0.5.5"
+edition = "2021"
+description = "ABF console client (abf-console-client) rewritten in Rust"
+license = "GPL-3.0-only"
+authors = ["ABF community"]
+repository = "https://github.com/OpenMandrivaSoftware/abf-console-client"
+keywords = ["abf", "altlinux", "rosa", "cli", "rpm"]
+
+[dependencies]
+clap = { version = "4", features = ["derive", "env", "wrap_help"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml = "0.9"
+toml = "0.8"
+thiserror = "1"
+dirs = "5"
+sha1 = "0.10"
+indicatif = "0.17"
+base64 = "0.21"
+regex = "1"
+glob = "0.3"
+# Нет git2 / openssl-sys: git-операции выполняются через git CLI,
+# TLS — только rustls (reqwest default-features = false + rustls-tls).
+keyring = { version = "2.3", default-features = false, features = ["linux-secret-service-rt-async-io-crypto-rust"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "z"
+strip = true

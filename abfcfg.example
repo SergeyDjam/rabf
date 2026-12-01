@@ -1,0 +1,22 @@
+# Пример классического ~/.abfcfg эталонного abf-console-client (INI, схема 4)
+[main]
+abf_url = https://abf.rosalinux.ru
+file_store_url = http://file-store.rosalinux.ru
+default_publish_status = default
+config_version = 4
+
+[user]
+login = your_login
+password = your_password
+git_uri = https://your_login@abf.rosalinux.ru
+default_branch = master
+default_group = your_login
+default_build_platform = rosa2014.1
+
+[alias]
+st = status
+b = build
+su = search users
+sg = search groups
+spl = search platforms
+sp = search projects
