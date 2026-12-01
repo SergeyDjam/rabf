@@ -11,7 +11,9 @@
 - GitHub Actions: `actions/checkout` теперь использует `github.ref_name` вместо
   SHA по умолчанию (устраняет `couldn't find remote ref <sha>` после force-push).
 - Добавлен `.github/workflows/ci.yml` (fmt + build + test + clippy на push/PR).
-- Обновлён `release.yml`: musl-сборка, тесты и загрузка артефакта.
+- `release.yml` удалён; всё перенесено в `ci.yml`: GCC-сборки для
+  `x86_64`/`i586`/`aarch64`, статическая `x86_64-unknown-linux-musl`
+  и нативная musl-сборка в Alpine.
 
 ## [0.5.5] — 2026-12-01
 
