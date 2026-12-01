@@ -40,7 +40,7 @@ cargo test
 
 Docker: `chmod +x build.sh && ./build.sh`. RPM: `rpmbuild -ba rabf.spec`.
 CI: `.github/workflows/ci.yml` — fmt/build/test/clippy, GCC-сборки для
-`x86_64`/`i586`/`aarch64`, статическая `x86_64-unknown-linux-musl` и нативная
+`x86_64`/`i686`/`aarch64`, статическая `x86_64-unknown-linux-musl` и нативная
 musl-сборка в Alpine.
 
 ## Сборка без OpenSSL

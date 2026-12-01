@@ -12,8 +12,9 @@
   SHA по умолчанию (устраняет `couldn't find remote ref <sha>` после force-push).
 - Добавлен `.github/workflows/ci.yml` (fmt + build + test + clippy на push/PR).
 - `release.yml` удалён; всё перенесено в `ci.yml`: GCC-сборки для
-  `x86_64`/`i586`/`aarch64`, статическая `x86_64-unknown-linux-musl`
-  и нативная musl-сборка в Alpine.
+  `x86_64`/`i686`/`aarch64`, статическая `x86_64-unknown-linux-musl`
+  и нативная musl-сборка в Alpine (`rust:alpine`, т.к. cargo 1.83 не умеет
+  edition2024). `i586` заменён на `i686`: ring требует SSE2.
 
 ## [0.5.5] — 2026-12-01
 

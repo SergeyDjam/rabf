@@ -39,7 +39,7 @@ cargo test
 
 Docker: `chmod +x build.sh && ./build.sh`. RPM: `rpmbuild -ba rabf.spec`.
 CI: `.github/workflows/ci.yml` — fmt/build/test/clippy, GCC builds for
-`x86_64`/`i586`/`aarch64`, static `x86_64-unknown-linux-musl`, and a native
+`x86_64`/`i686`/`aarch64`, static `x86_64-unknown-linux-musl`, and a native
 musl build in Alpine.
 
 ## Configuration

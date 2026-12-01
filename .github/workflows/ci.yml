@@ -39,7 +39,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
 
-  # GCC/GNU-сборки для тех же архитектур: x86_64, i586, aarch64
+  # GCC/GNU-сборки для тех же архитектур: x86_64, i686, aarch64
   build-gnu:
     strategy:
       fail-fast: false
@@ -49,7 +49,9 @@ jobs:
             apt: ""
             linker: ""
             rustflags: ""
-          - target: i586-unknown-linux-gnu
+          # ring требует SSE2, поэтому i586 не собирается; i686 — ближайший
+          # совместимый 32-битный GNU-target.
+          - target: i686-unknown-linux-gnu
             apt: gcc-multilib
             linker: gcc
             rustflags: "-C link-arg=-m32"
@@ -120,13 +122,14 @@ jobs:
           name: rabf-${{ github.ref_name }}-x86_64-unknown-linux-musl
           path: target/x86_64-unknown-linux-musl/release/rabf
 
-  # Нативная musl-сборка в Alpine
+  # Нативная musl-сборка в Alpine (свежий Rust: в alpine:3.21 cargo 1.83
+  # не умеет edition2024 из clap_lex).
   build-alpine:
     runs-on: ubuntu-latest
-    container: alpine:3.21
+    container: rust:alpine
     steps:
       - name: Install build tools
-        run: apk add --no-cache build-base cargo rust git tar coreutils
+        run: apk add --no-cache build-base git tar coreutils
 
       - uses: actions/checkout@v4
         with:
