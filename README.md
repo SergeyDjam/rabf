@@ -40,8 +40,28 @@ cargo test
 Docker: `chmod +x build.sh && ./build.sh`. RPM: `rpmbuild -ba rabf.spec`.
 CI: `.github/workflows/ci.yml` — fmt/build/test/clippy, GCC builds for
 `x86_64`/`i686`/`aarch64`, static musl builds for `x86_64`/`i686`/`aarch64`/
-`armv7` (experimental `riscv64`/`loongarch64`), a native musl build in
+`armv7` (experimental `riscv64`/`loongarch64` only on push/PR, not in releases), a native musl build in
 **Alpine 3.24**, and GitHub Release publishing of all artifacts on `v*` tags.
+
+### Native static musl builds for riscv64 / loongarch64
+
+Rust 1.100 provides native host toolchains for `riscv64gc-unknown-linux-musl`
+and `loongarch64-unknown-linux-musl`. `ring`/rustls do not support these
+architectures, so they are built with `native-tls-vendored`: OpenSSL is compiled
+from vendored sources and linked statically.
+
+```sh
+rustup toolchain install 1.100.0 --profile minimal
+rustup default 1.100.0
+rustup target add riscv64gc-unknown-linux-musl   # or loongarch64-...
+CC_riscv64gc_unknown_linux_musl=musl-gcc \
+  cargo build --release --locked \
+  --no-default-features --features native-tls-vendored \
+  --target riscv64gc-unknown-linux-musl
+```
+
+In CI these jobs are enabled by repository variable `ENABLE_NATIVE_EXOTIC=true`
+and run on self-hosted `riscv64` / `loongarch64` runners with musl toolchain.
 
 ## Configuration
 

@@ -144,6 +144,10 @@ jobs:
   # Экспериментальные musl-архитектуры: ring 0.17 (rustls) не поддерживает
   # riscv64/loongarch64, поэтому job не валит workflow и не блокирует релиз.
   build-musl-experimental:
+    # Этих архитектур нет в cross-образах и ring/rustls их не поддерживает.
+    # На обычных push/PR job пробуем (continue-on-error), при выпуске релиза
+    # по тегу — полностью исключаем.
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     strategy:
       fail-fast: false
       matrix:
@@ -212,10 +216,86 @@ jobs:
           name: rabf-x86_64-alpine3.24-musl
           path: dist/*
 
+  # Нативные сборки на riscv64/loongarch64 (self-hosted runners).
+  # Включаются переменной репозитория ENABLE_NATIVE_EXOTIC=true.
+  # ring/rustls не поддерживает эти архитектуры, поэтому используется
+  # feature `native-tls` (системный OpenSSL) и нативный rustup-toolchain.
+  build-native-exotic:
+    if: ${{ vars.ENABLE_NATIVE_EXOTIC == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: riscv64
+            target: riscv64gc-unknown-linux-musl
+          - runner: loongarch64
+            target: loongarch64-unknown-linux-musl
+    runs-on: [self-hosted, linux, "${{ matrix.runner }}"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Install Rust via rustup
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+              | sh -s -- -y --profile minimal --default-toolchain 1.100.0
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          "$HOME/.cargo/bin/rustup" toolchain install 1.100.0 --profile minimal
+          "$HOME/.cargo/bin/rustup" default 1.100.0
+          "$HOME/.cargo/bin/rustup" target add "${{ matrix.target }}"
+
+      - name: Ensure musl toolchain (best effort)
+        run: |
+          if command -v apt-get >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y musl-tools perl make pkg-config || true
+          elif command -v dnf >/dev/null 2>&1; then
+            sudo dnf install -y musl-gcc perl make pkgconf-pkg-config || true
+          elif command -v apk >/dev/null 2>&1; then
+            sudo apk add --no-cache musl-dev gcc make perl pkgconf || true
+          fi
+
+      - name: Configure musl cross/link tools
+        run: |
+          NAME=$(echo "${{ matrix.target }}" | tr '[:lower:]-' '[:upper:]_')
+          if command -v musl-gcc >/dev/null 2>&1; then
+            echo "CC_${NAME}=musl-gcc" >> "$GITHUB_ENV"
+            echo "CARGO_TARGET_${NAME}_LINKER=musl-gcc" >> "$GITHUB_ENV"
+          fi
+          echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
+          echo "OPENSSL_STATIC=1" >> "$GITHUB_ENV"
+
+      - name: Build static musl natively (vendored OpenSSL)
+        run: |
+          "$HOME/.cargo/bin/cargo" build --release --locked \
+            --no-default-features --features native-tls-vendored \
+            --target "${{ matrix.target }}"
+
+      - name: Stage artifact
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/rabf" \
+             "dist/rabf-${{ matrix.target }}-native-static"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rabf-${{ matrix.target }}-native-static
+          path: dist/*
+
   # Публикация релизных артефактов по тегу v*
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-gnu, build-musl-static, build-alpine]
+    if: >-
+      ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v')
+          && needs.build-gnu.result == 'success'
+          && needs.build-musl-static.result == 'success'
+          && needs.build-alpine.result == 'success'
+          && (needs.build-native-exotic.result == 'success'
+              || needs.build-native-exotic.result == 'skipped') }}
+    needs: [build-gnu, build-musl-static, build-alpine, build-native-exotic]
     runs-on: ubuntu-latest
     permissions:
       contents: write

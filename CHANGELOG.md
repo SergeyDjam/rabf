@@ -4,7 +4,7 @@
 [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии следуют
 [Semantic Versioning](https://semver.org/lang/ru/).
 
-## Unreleased
+## [0.6.1] — 2026-12-05
 
 ### Changed
 
@@ -14,6 +14,14 @@
 - CI: нативная musl-сборка в **Alpine 3.24**.
 - CI: публикация всех артефактов и `SHA256SUMS` в GitHub Release по тегам `v*`
   (`softprops/action-gh-release`).
+- CI: экспериментальные `riscv64`/`loongarch64` собираются только на
+  push/PR и полностью исключаются при релизе по тегу.
+- Добавлены Cargo-features `rustls` (по умолчанию) и `native-tls` для
+  экзотических архитектур, где `ring` не работает.
+- Добавлены опциональные CI-job'ы нативных **static musl** сборок
+  `riscv64`/`loongarch64` (self-hosted runners, `ENABLE_NATIVE_EXOTIC=true`,
+  rustup 1.100.0, `--no-default-features --features native-tls-vendored`,
+  vendored OpenSSL, `-C target-feature=+crt-static`).
 
 ## [0.6.0] — 2026-12-05
 
@@ -42,6 +50,7 @@
 
 - `cargo build --release`, `cargo test --release`, `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
+[0.6.1]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.1
 [0.6.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.0
 
 ## Unreleased

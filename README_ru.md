@@ -41,7 +41,7 @@ cargo test
 Docker: `chmod +x build.sh && ./build.sh`. RPM: `rpmbuild -ba rabf.spec`.
 CI: `.github/workflows/ci.yml` — fmt/build/test/clippy, GCC-сборки для
 `x86_64`/`i686`/`aarch64`, статические musl-сборки для `x86_64`/`i686`/
-`aarch64`/`armv7` (экспериментально `riscv64`/`loongarch64`), нативная
+`aarch64`/`armv7` (экспериментально `riscv64`/`loongarch64` — только на push/PR, не в релизе), нативная
 musl-сборка в **Alpine 3.24** и публикация всех артефактов в GitHub Release
 по тегам `v*`.
 
@@ -52,6 +52,26 @@ musl-сборка в **Alpine 3.24** и публикация всех артеф
 git-операции идут через системный `git`, как в эталоне. Keyring использует
 чистый Rust-бэкенд `crypto-rust`. Проверено сборкой: `openssl-sys` больше не
 компилируется.
+
+### Нативные static musl сборки для riscv64 / loongarch64
+
+В Rust 1.100 есть нативные host-toolchain'ы для `riscv64gc-unknown-linux-musl`
+и `loongarch64-unknown-linux-musl`. `ring`/rustls эти архитектуры не
+поддерживают, поэтому используется feature `native-tls-vendored`: OpenSSL
+собирается из vendored-исходников и линкуется статически.
+
+```sh
+rustup toolchain install 1.100.0 --profile minimal
+rustup default 1.100.0
+rustup target add riscv64gc-unknown-linux-musl   # или loongarch64-...
+CC_riscv64gc_unknown_linux_musl=musl-gcc \
+  cargo build --release --locked \
+  --no-default-features --features native-tls-vendored \
+  --target riscv64gc-unknown-linux-musl
+```
+
+В CI эти job'ы включаются переменной репозитория `ENABLE_NATIVE_EXOTIC=true`
+и запускаются на self-hosted runner'ах `riscv64` / `loongarch64` с musl-toolchain.
 
 ## Конфигурация
 

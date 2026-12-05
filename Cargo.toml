@@ -1,6 +1,6 @@
 [package]
 name = "rabf"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 description = "ABF console client (abf-console-client) rewritten in Rust"
 license = "GPL-3.0-only"
@@ -8,9 +8,20 @@ authors = ["ABF community"]
 repository = "https://github.com/OpenMandrivaSoftware/abf-console-client"
 keywords = ["abf", "altlinux", "rosa", "cli", "rpm"]
 
+[features]
+default = ["rustls"]
+# Основная сборка: чистый rustls (ring).
+rustls = ["reqwest/rustls-tls"]
+# Для экзотических архитектур (riscv64/loongarch64), где ring не работает:
+# системный OpenSSL через native-tls. Включается только явно.
+native-tls = ["reqwest/native-tls"]
+# То же, но OpenSSL собирается из vendored-исходников и линкуется статически —
+# для нативных static musl сборок на riscv64/loongarch64.
+native-tls-vendored = ["native-tls", "openssl/vendored"]
+
 [dependencies]
 clap = { version = "4", features = ["derive", "env", "wrap_help"] }
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml = "0.9"
@@ -25,6 +36,8 @@ glob = "0.3"
 # Нет git2 / openssl-sys: git-операции выполняются через git CLI,
 # TLS — только rustls (reqwest default-features = false + rustls-tls).
 keyring = { version = "2.3", default-features = false, features = ["linux-secret-service-rt-async-io-crypto-rust"] }
+# Не используется напрямую; нужен для feature `openssl/vendored`.
+openssl = { version = "0.10", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
