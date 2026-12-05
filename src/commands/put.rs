@@ -312,7 +312,9 @@ fn rpm_sourcedir() -> Option<String> {
 }
 
 fn remove_old_versions(yaml: &mut Value, filename: &str) -> Result<(), Error> {
-    let re = Regex::new(r"^([\w\d\-\.]+)-([\d\.]+)\.(tar\.gz|tar\.xz|gem|tgz|zip|tar\.bz2)$")?;
+    let re = Regex::new(
+        r"^([\w\d\.\-]+)-([\w\d\.]+)\.(tar\.gz|tar\.xz|gem|run|tgz|zip|tar\.bz2|crate|tar\.zst|tar\.lzma)$",
+    )?;
     let Some(caps) = re.captures(filename) else {
         return Ok(());
     };

@@ -72,9 +72,17 @@ pub fn is_text_file(path: &Path) -> bool {
         Ok(mut file) => {
             let mut buffer = [0u8; 1024];
             match file.read(&mut buffer) {
-                Ok(n) => buffer[..n]
-                    .iter()
-                    .all(|b| *b == b'\n' || *b == b'\r' || *b == b'\t' || b.is_ascii_graphic()),
+                Ok(n) => {
+                    let bytes = &buffer[..n];
+                    let is_json = matches!(
+                        bytes.iter().copied().find(|b| !b.is_ascii_whitespace()),
+                        Some(b'{') | Some(b'[')
+                    );
+                    is_json
+                        || bytes.iter().all(|b| {
+                            *b == b'\n' || *b == b'\r' || *b == b'\t' || b.is_ascii_graphic()
+                        })
+                }
                 Err(_) => false,
             }
         }

@@ -32,6 +32,12 @@ pub fn run(config: &AbfConfig, group: &str, name: Option<&str>) -> Result<(), Er
 fn remote_url(config: &AbfConfig, group: &str, project: &str, name: Option<&str>) -> String {
     match name {
         Some(name) => name.to_string(),
+        None if config.git_uri.starts_with("git@") => format!(
+            "{}:{}/{}.git",
+            config.git_uri.trim_end_matches(':'),
+            group,
+            project
+        ),
         None => format!(
             "{}/{}/{}.git",
             config.git_uri.trim_end_matches('/'),

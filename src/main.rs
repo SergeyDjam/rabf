@@ -93,7 +93,7 @@ fn run(cli: Cli) -> Result<(), Error> {
             testing,
             no_extra_tests,
             auto_create_container,
-            cached_chroot,
+            no_cached_chroot,
             save_chroot,
             update_type,
             external_nodes,
@@ -113,7 +113,7 @@ fn run(cli: Cli) -> Result<(), Error> {
                 testing,
                 no_extra_tests,
                 auto_create_container,
-                cached_chroot,
+                no_cached_chroot,
                 save_chroot,
                 update_type,
                 external_nodes,
@@ -237,16 +237,20 @@ fn run(cli: Cli) -> Result<(), Error> {
         Commands::Rpmbuild {
             build,
             save_rpmbuild_folder,
-        } => rabf::commands::rpmbuild::run(rabf::commands::rpmbuild::RpmbuildOptions {
-            build,
-            save_folder: save_rpmbuild_folder,
-        }),
-        Commands::MockUrpm { mock_config } => rabf::commands::mock_urpm::run(&mock_config),
+        } => rabf::commands::rpmbuild::run(
+            &config,
+            rabf::commands::rpmbuild::RpmbuildOptions {
+                build,
+                save_folder: save_rpmbuild_folder,
+            },
+        ),
+        Commands::Mock { mock_config } => rabf::commands::mock_urpm::run(&mock_config),
         Commands::Create {
             srpm,
             owner,
             branch,
             no_def_branch,
+            visibility,
         } => rabf::commands::create::run(
             &config,
             CreateFromSrpmOptions {
@@ -254,6 +258,7 @@ fn run(cli: Cli) -> Result<(), Error> {
                 owner,
                 branches: branch,
                 no_def_branch,
+                visibility,
             },
         ),
         Commands::ChainBuild {
@@ -267,6 +272,7 @@ fn run(cli: Cli) -> Result<(), Error> {
             arches,
             repositories,
             build_lists,
+            no_cached_chroot,
         } => {
             let mut all = names;
             if let Some(path) = infile {
@@ -290,6 +296,7 @@ fn run(cli: Cli) -> Result<(), Error> {
                         arches,
                         repositories,
                         build_lists,
+                        no_cached_chroot,
                         ..Default::default()
                     },
                     timeout,

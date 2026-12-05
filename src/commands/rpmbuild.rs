@@ -1,7 +1,10 @@
-//! `rabf rpmbuild [-b b|s|a] [-s DIR]` — локальная сборка RPM из git-проекта.
+//! `rabf rpmbuild [-b b|s|a|p] [-s DIR]` — локальная сборка RPM из git-проекта.
 
+use crate::config::AbfConfig;
 use crate::error::Error;
+use crate::git::git_output;
 use crate::git::repo::GitRepo;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -10,7 +13,7 @@ pub struct RpmbuildOptions {
     pub save_folder: Option<String>,
 }
 
-pub fn run(options: RpmbuildOptions) -> Result<(), Error> {
+pub fn run(config: &AbfConfig, options: RpmbuildOptions) -> Result<(), Error> {
     let repo = GitRepo::discover()?;
     let work = PathBuf::from("/tmp/abf/rpmbuild");
     if work.exists() {
@@ -38,6 +41,9 @@ pub fn run(options: RpmbuildOptions) -> Result<(), Error> {
     }
 
     let spec = find_spec(&work)?;
+    if config.changelog == "enabled" {
+        append_changelog_from_git(&spec, &work)?;
+    }
 
     let topdir = work.to_string_lossy();
     let status = Command::new("rpmbuild")
@@ -74,6 +80,36 @@ pub fn run(options: RpmbuildOptions) -> Result<(), Error> {
         println!("rpmbuild folder saved to {}", dest.display());
     }
     println!("Done");
+    Ok(())
+}
+
+/// Дописать %changelog из git log, если его нет в spec (эталон: changelog=enabled).
+fn append_changelog_from_git(spec: &Path, root: &Path) -> Result<(), Error> {
+    let existing = std::fs::read_to_string(spec)?;
+    if existing.contains("%changelog") {
+        return Ok(());
+    }
+    let log = git_output(
+        &[
+            "log",
+            "--date=short",
+            "--pretty=format:%ad%x09%an <%ae>%x09%s",
+        ],
+        root,
+    )?;
+    let mut entries = String::from("\n%changelog\n");
+    for line in log.lines() {
+        let mut parts = line.splitn(3, '\t');
+        let (Some(date), Some(author), Some(subject)) = (parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        entries.push_str(&format!("* {} {}\n- {}\n", date, author, subject));
+    }
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(spec)?
+        .write_all(entries.as_bytes())?;
     Ok(())
 }
 

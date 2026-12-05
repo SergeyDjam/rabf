@@ -1,9 +1,10 @@
-//! `rabf publish ID...` — публикация завершённых сборок (эталон: GET publish.json).
+//! `rabf publish ID...` — публикация завершённых сборок.
+//! В обновлённом эталоне (3.0.3.16) publish — PUT с телом `{"nothing": 1}`.
 
 use crate::api::ApiClient;
 use crate::config::AbfConfig;
 use crate::error::Error;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 pub fn run(config: &AbfConfig, ids: Vec<String>) -> Result<(), Error> {
     if ids.is_empty() {
@@ -21,20 +22,22 @@ pub fn run(config: &AbfConfig, ids: Vec<String>) -> Result<(), Error> {
             .and_then(|b| b.get("status"))
             .and_then(Value::as_i64)
             .unwrap_or(-1);
-        if status != 0 {
-            println!(
-                "Build #{} is not complete (status {}), skipping",
-                id, status
-            );
+        // Обновлённый эталон разрешает публикацию и для уже опубликованных
+        // и тестовых статусов.
+        if !matches!(status, 0 | 6000 | 8000 | 11000 | 12000) {
+            println!("Build #{} has status {}, can not be published", id, status);
             continue;
         }
-        let result = client.get_json(&format!("/api/v1/build_lists/{}/publish.json", id), &[])?;
-        let published = result
-            .get("is_published")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let message = result.get("message").and_then(Value::as_str).unwrap_or("");
-        if published {
+        let result = client.put_json(
+            &format!("/api/v1/build_lists/{}/publish.json", id),
+            &json!({ "nothing": 1 }),
+        )?;
+        let message = result
+            .get("build_list")
+            .and_then(|b| b.get("message"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if message == "Build is queued for publishing" {
             println!("{}", message);
         } else {
             eprintln!("{}", message);

@@ -11,6 +11,7 @@ pub struct CreateFromSrpmOptions {
     pub owner: Option<String>,
     pub branches: Vec<String>,
     pub no_def_branch: bool,
+    pub visibility: String,
 }
 
 pub fn run(config: &AbfConfig, options: CreateFromSrpmOptions) -> Result<(), Error> {
@@ -43,7 +44,7 @@ pub fn run(config: &AbfConfig, options: CreateFromSrpmOptions) -> Result<(), Err
             name: name.clone(),
             owner: Some(owner.clone()),
             description: Some(description),
-            visibility: "public".to_string(),
+            visibility: options.visibility.clone(),
         },
     )?;
 
@@ -136,6 +137,7 @@ mod tests {
                 owner: None,
                 branches: vec![],
                 no_def_branch: true,
+                visibility: "public".to_string(),
             },
         )
         .unwrap_err();

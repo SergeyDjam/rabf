@@ -84,7 +84,7 @@
 
 - `~/.abfcfg` — **INI-файл** (`ConfigParser`, `config_version = 4`), а не JSON;
   ключи: `[main] abf_url/file_store_url/default_publish_status`,
-  `[user] login/password/git_uri/default_group/default_branch/default_build_platform`.
+  `[user] login/password/git_uri/default_group/default_branch/default_build_platform/changelog`.
   В сессии предполагался JSON — исправлено.
 - `fetch` работает в корне git-репозитория; скачивание FileStore идёт **без
   Authorization**; `sources` читается через `yaml.safe_load`; при ошибке
@@ -96,9 +96,34 @@
   `removed_sources`.
 - `build` отправляет `POST /api/v1/build_lists.json` с телом
   `{"build_list": {...}}`; `status` читает `GET /api/v1/build_lists/<id>.json`;
-  `publish` — GET, а не POST; `get` использует `git_uri/<owner>/<project>.git`.
+  `get` использует `git_uri/<owner>/<project>.git` (и scp-подобный `git@...`).
 - Клиент использует только `urllib2`/`httplib` + `git`/`wget`;
   ETag-кэш лежит в `/tmp/abf_cache`. Библиотека `requests` не используется.
+
+### Обновление эталона 3.0.3.16 (05.12.2026)
+
+В `/config/home/projects/ABF/abf-console-client-3.0.3.16` лежит обновлённый
+Python 3-клиент. Что изменилось и перенесено в rabf:
+
+- `publish` теперь **PUT** `/api/v1/build_lists/<id>/publish.json` с телом
+  `{"nothing": 1}`; разрешены статусы `0, 6000, 8000, 11000, 12000`; ответ
+  читается из `build_list.message`.
+- `mock-urpm` переименован в **`mock`**, конфиги — `/etc/abf/mock/configs`;
+  rabf поддерживает `mock` и старый alias `mock-urpm`.
+- `build`/`chain-build`: флаг `--cached-chroot` заменён на
+  `--no-cached-chroot` (по умолчанию кэш включён).
+- `rpmbuild` понимает `-b p` (только `%prep`) и при `[user] changelog = enabled`
+  дописывает `%changelog` из `git log`.
+- `create` получил `--visibility`.
+- `store` печатает `path: hash`.
+- `get`/`remote` поддерживают `git@`-URI; для `default_group`, содержащего
+  `openmandriva`, группа не подставляется.
+- Обновлены эвристики архитектур: `x86_64/aarch64` по умолчанию,
+  `rosa2023.1` → `x86_64/aarch64/i686/riscv64/loongarch64`, cooker/rolling →
+  `x86_64/znver1/aarch64` и т.п.
+- `copy --pack`/`put` учитывают новые расширения архивов
+  (`run`, `crate`, `tar.zst`, `tar.lzma`).
+- Добавлен ключ конфига `changelog` (`disabled` по умолчанию).
 
 После сверки в репозиторий добавлены команды `get`, `store`, `status`, `build`,
 INI-миграция, дедупликация загрузки и флаги эталона. Позднее (версия 0.3.0)
@@ -123,11 +148,11 @@ first-start не являются командами и остаются вне 
 
 1. `cargo fmt --all && cargo build --release && cargo test --release` и
    `cargo clippy --all-targets --locked -- -D warnings` — уже выполнено успешно
-   (30.11.2026), 45 тестов, 0 предупреждений при `-D warnings`.
+   (30.11.2026), 46 тестов, 0 предупреждений при `-D warnings`.
 2. Проверить эндпоинты на живом ABF (`get_id`, `platforms_for_build`, arches,
    `build_lists`, `search`, `info`) и уточнить модели ответов.
 3. Доделать упрощённые места: полную автоматическую резолюцию `build`,
-   `mock-urpm`/`create` (зависят от системных утилит).
+   `mock`/`create` (зависят от системных утилит).
 4. ETag-кэш `/tmp/abf_cache`, интерактивный first-start и источник `kpx`
    добавлены (версия 0.5.0); `kpx` пока использует `keepassxc-cli` вместо
    полноценного Browser API.

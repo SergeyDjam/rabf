@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -39,7 +40,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
 
-  # GCC/GNU-сборки для тех же архитектур: x86_64, i686, aarch64
+  # GCC/GNU-сборки: x86_64, i686, aarch64
   build-gnu:
     strategy:
       fail-fast: false
@@ -49,8 +50,6 @@ jobs:
             apt: ""
             linker: ""
             rustflags: ""
-          # ring требует SSE2, поэтому i586 не собирается; i686 — ближайший
-          # совместимый 32-битный GNU-target.
           - target: i686-unknown-linux-gnu
             apt: gcc-multilib
             linker: gcc
@@ -87,14 +86,31 @@ jobs:
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
 
+      - name: Stage artifact
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/rabf" "dist/rabf-${{ matrix.target }}"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rabf-${{ github.ref_name }}-${{ matrix.target }}
-          path: target/${{ matrix.target }}/release/rabf
+          name: rabf-${{ matrix.target }}
+          path: dist/*
 
-  # Статическая musl-сборка (x86_64-unknown-linux-musl)
+  # Статические musl-сборки под основные архитектуры.
   build-musl-static:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            rustflags: ""
+          - target: i686-unknown-linux-musl
+            rustflags: ""
+          - target: aarch64-unknown-linux-musl
+            rustflags: ""
+          - target: armv7-unknown-linux-musleabihf
+            rustflags: "-C target-feature=+neon"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -102,48 +118,122 @@ jobs:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
 
-      - name: Install musl toolchain
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
-
-      - name: Install Rust target
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install cross
+        uses: taiki-e/install-action@v2
         with:
-          targets: x86_64-unknown-linux-musl
+          tool: cross
 
-      - name: Build static
+      - name: Build static musl
         env:
-          # ring ищет x86_64-linux-musl-gcc; Debian/Ubuntu дают musl-gcc
-          CC_x86_64_unknown_linux_musl: musl-gcc
-        run: cargo build --release --locked --target x86_64-unknown-linux-musl
+          RUSTFLAGS: ${{ matrix.rustflags }}
+        run: cross build --release --locked --target ${{ matrix.target }}
+
+      - name: Stage artifact
+        if: success()
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/rabf" "dist/rabf-${{ matrix.target }}"
 
       - name: Upload artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: rabf-${{ github.ref_name }}-x86_64-unknown-linux-musl
-          path: target/x86_64-unknown-linux-musl/release/rabf
+          name: rabf-${{ matrix.target }}
+          path: dist/*
 
-  # Нативная musl-сборка в Alpine (свежий Rust: в alpine:3.21 cargo 1.83
-  # не умеет edition2024 из clap_lex).
+  # Экспериментальные musl-архитектуры: ring 0.17 (rustls) не поддерживает
+  # riscv64/loongarch64, поэтому job не валит workflow и не блокирует релиз.
+  build-musl-experimental:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: riscv64gc-unknown-linux-musl
+          - target: loongarch64-unknown-linux-musl
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Install cross
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+
+      - name: Build static musl (experimental)
+        run: cross build --release --locked --target ${{ matrix.target }}
+
+      - name: Stage artifact
+        if: success()
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/rabf" "dist/rabf-${{ matrix.target }}"
+
+      - name: Upload artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rabf-${{ matrix.target }}
+          path: dist/*
+
+  # Нативная musl-сборка в Alpine (не ниже 3.24)
   build-alpine:
     runs-on: ubuntu-latest
-    container: rust:alpine
+    container: alpine:3.24
     steps:
-      - name: Install build tools
-        run: apk add --no-cache build-base git tar coreutils
+      - name: Install git for checkout
+        run: apk add --no-cache git
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
 
-      - name: Build
+      - name: Install build tools
+        run: apk add --no-cache build-base rust cargo tar coreutils
+
+      - name: Build static musl (Alpine)
         run: cargo build --release --locked
 
       - name: Test
         run: cargo test --release --locked
 
+      - name: Stage artifact
+        run: |
+          mkdir -p dist
+          cp target/release/rabf dist/rabf-x86_64-alpine3.24-musl
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rabf-${{ github.ref_name }}-x86_64-alpine-musl
-          path: target/release/rabf
+          name: rabf-x86_64-alpine3.24-musl
+          path: dist/*
+
+  # Публикация релизных артефактов по тегу v*
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-gnu, build-musl-static, build-alpine]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: false

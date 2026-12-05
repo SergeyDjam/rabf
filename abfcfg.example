@@ -12,6 +12,7 @@ git_uri = https://your_login@abf.rosalinux.ru
 default_branch = master
 default_group = your_login
 default_build_platform = rosa2014.1
+changelog = disabled
 
 [alias]
 st = status

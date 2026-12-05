@@ -19,7 +19,7 @@ and then **verified against the reference Python client** in
 | `build` (create build tasks, `-p/-b/-t/-c/-s/-a/-r/-l`) | ✅ basic |
 | `publish`, `search`, `info`, `show`, `alias`, `locate`, `remote` | ✅ |
 | `update`, `destroy`, `add`, `remove`, `create-empty`, `fork`/`proj-alias` | ✅ |
-| `clean`, `chain-build`, `pullrequest`, `copy`, `rpmbuild`, `mock-urpm`, `create` (SRPM) | ✅ |
+| `clean`, `chain-build`, `pullrequest`, `copy`, `rpmbuild`, `mock` (alias `mock-urpm`), `create` (SRPM) | ✅ |
 | `proj-alias`, `test` (data model self-test) | ✅ |
 | `copy --pack` | ✅ tarball + directory cleanup |
 | Config: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ |
@@ -28,7 +28,7 @@ and then **verified against the reference Python client** in
 | ETag cache `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Interactive first-start | ✅ |
 | `kpx` secret source | ⚠️ uses `keepassxc-cli`; full Browser API not implemented |
-| Build/tests | ✅ `cargo build --release`, `cargo test --release` (45 tests), `cargo clippy --all-targets --locked -- -D warnings` |
+| Build/tests | ✅ `cargo build --release`, `cargo test --release` (46 tests), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Build
 
@@ -39,8 +39,9 @@ cargo test
 
 Docker: `chmod +x build.sh && ./build.sh`. RPM: `rpmbuild -ba rabf.spec`.
 CI: `.github/workflows/ci.yml` — fmt/build/test/clippy, GCC builds for
-`x86_64`/`i686`/`aarch64`, static `x86_64-unknown-linux-musl`, and a native
-musl build in Alpine.
+`x86_64`/`i686`/`aarch64`, static musl builds for `x86_64`/`i686`/`aarch64`/
+`armv7` (experimental `riscv64`/`loongarch64`), a native musl build in
+**Alpine 3.24**, and GitHub Release publishing of all artifacts on `v*` tags.
 
 ## Configuration
 
@@ -48,7 +49,7 @@ The reference stores settings in INI `~/.abfcfg` (schema version 4, see
 [abfcfg.example](abfcfg.example)). On first start `rabf` migrates it to
 `~/.config/abf/config.toml` and keeps the old file. TOML always wins.
 Keys: `abf_url`, `file_store_url`, `git_uri`, `default_group`,
-`default_branch`, `default_build_platform`, `default_publish_status`.
+`default_branch`, `default_build_platform`, `default_publish_status`, `changelog`.
 
 ## Usage
 
@@ -67,6 +68,7 @@ rabf search projects hello
 rabf info platforms
 rabf show buildlists -p djam/hello
 rabf publish 123 124
+rabf mock -c cooker-x86_64
 rabf alias add st status
 rabf clean --auto-remove
 rabf chain-build djam/hello djam/world

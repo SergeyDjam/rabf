@@ -1,4 +1,4 @@
-//! `rabf mock-urpm -c CONFIG` — сборка через mock-urpm (упрощённый вариант).
+//! `rabf mock -c CONFIG` — сборка через mock (упрощённый вариант).
 
 use crate::error::Error;
 use crate::git::repo::GitRepo;
@@ -9,7 +9,7 @@ pub fn run(config: &str) -> Result<(), Error> {
     let cfg = config_path(config);
     if !cfg.exists() {
         return Err(Error::Config(format!(
-            "mock-urpm config not found: {}",
+            "mock config not found: {}",
             cfg.display()
         )));
     }
@@ -41,10 +41,10 @@ pub fn run(config: &str) -> Result<(), Error> {
     let spec = specs
         .first()
         .ok_or_else(|| Error::Spec("no *.spec file found".to_string()))?;
-    let resultdir = PathBuf::from("/tmp/abf/mock-urpm/result");
+    let resultdir = PathBuf::from("/tmp/abf/mock/result");
     std::fs::create_dir_all(&resultdir)?;
 
-    let status = Command::new("mock-urpm")
+    let status = Command::new("mock")
         .arg("--config")
         .arg(config)
         .arg("--buildsrpm")
@@ -56,7 +56,7 @@ pub fn run(config: &str) -> Result<(), Error> {
         .arg(&resultdir)
         .status()?;
     if !status.success() {
-        return Err(Error::Config("mock-urpm --buildsrpm failed".to_string()));
+        return Err(Error::Config("mock --buildsrpm failed".to_string()));
     }
 
     let srpm = std::fs::read_dir(&resultdir)?
@@ -64,7 +64,7 @@ pub fn run(config: &str) -> Result<(), Error> {
         .map(|e| e.path())
         .find(|p| p.extension().map(|e| e == "rpm").unwrap_or(false))
         .ok_or_else(|| Error::Config("no src.rpm produced".to_string()))?;
-    let status = Command::new("mock-urpm")
+    let status = Command::new("mock")
         .arg("--config")
         .arg(config)
         .arg("--rebuild")
@@ -73,7 +73,7 @@ pub fn run(config: &str) -> Result<(), Error> {
         .arg(&resultdir)
         .status()?;
     if !status.success() {
-        return Err(Error::Config("mock-urpm --rebuild failed".to_string()));
+        return Err(Error::Config("mock --rebuild failed".to_string()));
     }
 
     let cwd = std::env::current_dir()?;
@@ -88,7 +88,7 @@ pub fn run(config: &str) -> Result<(), Error> {
 }
 
 fn config_path(config: &str) -> PathBuf {
-    PathBuf::from("/etc/abf/mock-urpm/configs").join(format!("{}.cfg", config))
+    PathBuf::from("/etc/abf/mock/configs").join(format!("{}.cfg", config))
 }
 
 #[cfg(test)]

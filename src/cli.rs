@@ -97,7 +97,7 @@ pub enum Commands {
         #[arg(long)]
         auto_create_container: Option<bool>,
         #[arg(long)]
-        cached_chroot: bool,
+        no_cached_chroot: bool,
         #[arg(long)]
         save_chroot: bool,
         #[arg(long, value_parser = ["security", "bugfix", "enhancement", "recommended", "newpackage"])]
@@ -252,14 +252,15 @@ pub enum Commands {
 
     /// Build RPM locally with rpmbuild
     Rpmbuild {
-        #[arg(short = 'b', long, value_parser = ["b", "s", "a"], default_value = "a")]
+        #[arg(short = 'b', long, value_parser = ["b", "s", "a", "p"], default_value = "a")]
         build: String,
         #[arg(short = 's', long)]
         save_rpmbuild_folder: Option<String>,
     },
 
-    /// Build RPM with mock-urpm
-    MockUrpm {
+    /// Build RPM with mock (formerly mock-urpm)
+    #[command(name = "mock", alias = "mock-urpm")]
+    Mock {
         #[arg(short = 'c', long = "mock-config")]
         mock_config: String,
     },
@@ -272,6 +273,8 @@ pub enum Commands {
         branch: Vec<String>,
         #[arg(long)]
         no_def_branch: bool,
+        #[arg(long, value_parser = ["public", "private"], default_value = "public")]
+        visibility: String,
     },
 
     /// Build several projects sequentially, waiting for each result
@@ -296,5 +299,7 @@ pub enum Commands {
         repositories: Vec<String>,
         #[arg(short = 'l', long = "build-list")]
         build_lists: Vec<i64>,
+        #[arg(long)]
+        no_cached_chroot: bool,
     },
 }

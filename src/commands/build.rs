@@ -22,7 +22,7 @@ pub struct BuildOptions {
     pub testing: bool,
     pub no_extra_tests: bool,
     pub auto_create_container: Option<bool>,
-    pub cached_chroot: bool,
+    pub no_cached_chroot: bool,
     pub save_chroot: bool,
     pub update_type: Option<String>,
     pub external_nodes: Option<String>,
@@ -112,7 +112,7 @@ pub fn run(config: &AbfConfig, options: BuildOptions) -> Result<(), Error> {
         "auto_publish_status": publish,
         "project_version": if branch.is_empty() { Value::Null } else { json!(branch) },
         "auto_create_container": options.auto_create_container.unwrap_or(true),
-        "use_cached_chroot": options.cached_chroot,
+        "use_cached_chroot": !options.no_cached_chroot,
         "save_buildroot": options.save_chroot,
         "arch_id": Value::Null,
         "include_repos": [],
@@ -234,6 +234,7 @@ fn resolve_save_to(
     }
     let alias = match branch {
         "master" => "cooker",
+        "rosa2023.1" => "rosa13",
         "rosa2014.1" => "current",
         other => other,
     };
@@ -361,15 +362,24 @@ fn resolve_arches(
                 .unwrap_or(""),
             save_to.get("name").and_then(Value::as_str).unwrap_or("")
         );
-        let mut names = vec!["i586", "i686", "x86_64"];
-        if repo_name.contains("rosa20") {
-            names = vec!["i586", "x86_64"];
+        let mut names = vec!["x86_64", "aarch64"];
+        if repo_name.contains("rosa2019.0") || repo_name.contains("rosa2016.1") {
+            names = vec!["x86_64", "i586"];
         }
-        if repo_name.contains("openmandriva") || repo_name.contains("3.0") {
-            names = vec!["i586", "x86_64", "armv7hnl", "aarch64"];
+        if repo_name.contains("rosa2019.05") {
+            names = vec!["x86_64", "i686"];
         }
-        if repo_name.contains("cooker") || repo_name.contains("4.0") {
-            names = vec!["i686", "x86_64", "armv7hnl", "aarch64", "znver1"];
+        if repo_name.contains("rosa2021.1") || repo_name.contains("rosa2021.15") {
+            names = vec!["x86_64", "aarch64", "i686"];
+        }
+        if repo_name.contains("rosa2023.1") || repo_name.contains("rosa13") {
+            names = vec!["x86_64", "aarch64", "i686", "riscv64", "loongarch64"];
+        }
+        if repo_name.contains("openmandriva") || repo_name.contains("4.2") {
+            names = vec!["x86_64", "znver1", "aarch64"];
+        }
+        if repo_name.contains("cooker") || repo_name.contains("rolling") {
+            names = vec!["x86_64", "znver1", "aarch64"];
         }
         names.iter().map(|s| s.to_string()).collect()
     } else {

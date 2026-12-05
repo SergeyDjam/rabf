@@ -19,7 +19,7 @@ Python-клиента из `/config/home/projects/ABF/abf-console-client-src`
 | `build` (создание задач, `-p/-b/-t/-c/-s/-a/-r/-l`) | ✅ базовая реализация |
 | `publish`, `search`, `info`, `show`, `alias`, `locate`, `remote` | ✅ |
 | `update`, `destroy`, `add`, `remove`, `create-empty`, `fork`/`proj-alias` | ✅ |
-| `clean`, `chain-build`, `pullrequest`, `copy`, `rpmbuild`, `mock-urpm`, `create` (SRPM) | ✅ |
+| `clean`, `chain-build`, `pullrequest`, `copy`, `rpmbuild`, `mock` (alias `mock-urpm`), `create` (SRPM) | ✅ |
 | `proj_alias`, `test` (проверки модели данных) | ✅ |
 | `copy --pack` | ✅ архив `name-version.tar.gz` и очистка каталога |
 | Конфиг: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ |
@@ -28,7 +28,7 @@ Python-клиента из `/config/home/projects/ABF/abf-console-client-src`
 | ETag-кэш `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Интерактивный first-start при отсутствии конфига | ✅ |
 | `kpx` (источник секретов) | ⚠️ работает через `keepassxc-cli`, полный Browser API не реализован |
-| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (45 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
+| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (46 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Сборка
 
@@ -40,8 +40,10 @@ cargo test
 
 Docker: `chmod +x build.sh && ./build.sh`. RPM: `rpmbuild -ba rabf.spec`.
 CI: `.github/workflows/ci.yml` — fmt/build/test/clippy, GCC-сборки для
-`x86_64`/`i686`/`aarch64`, статическая `x86_64-unknown-linux-musl` и нативная
-musl-сборка в Alpine.
+`x86_64`/`i686`/`aarch64`, статические musl-сборки для `x86_64`/`i686`/
+`aarch64`/`armv7` (экспериментально `riscv64`/`loongarch64`), нативная
+musl-сборка в **Alpine 3.24** и публикация всех артефактов в GitHub Release
+по тегам `v*`.
 
 ## Сборка без OpenSSL
 
@@ -88,6 +90,7 @@ rabf search projects hello
 rabf info platforms
 rabf show buildlists -p djam/hello
 rabf publish 123 124
+rabf mock -c cooker-x86_64
 rabf alias add st status
 rabf locate update
 rabf remote import
@@ -113,7 +116,7 @@ src/
   commands/                — 22 команды эталона (fetch, put, build, publish,
                              search, info, show, alias, locate, remote, update,
                              projects, clean, chain_build, pullrequest, copy,
-                             rpmbuild, mock_urpm, create и др.)
+                             rpmbuild, mock, create и др.)
   credentials/                — plain/env/keyring/keepassxc/vault
   git/{mod,repo}.rs           — поиск репозитория и git CLI (без libgit2/OpenSSL)
   spec/mod.rs, utils/{hash,files}.rs

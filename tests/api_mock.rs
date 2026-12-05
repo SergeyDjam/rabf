@@ -156,14 +156,14 @@ fn publish_only_publishes_completed_builds() {
         ),
         (
             200,
-            r#"{"is_published":true,"message":"ok"}"#.to_string(),
+            r#"{"build_list":{"message":"Build is queued for publishing"}}"#.to_string(),
             String::new(),
         ),
     ]);
     publish::run(&mock.config(), vec!["1".to_string()]).unwrap();
     let requests = mock.requests();
     assert!(requests[0].contains("/api/v1/build_lists/1.json"));
-    assert!(requests[1].contains("/api/v1/build_lists/1/publish.json"));
+    assert!(requests[1].contains("PUT /api/v1/build_lists/1/publish.json"));
     mock.finish();
 }
 

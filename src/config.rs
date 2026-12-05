@@ -35,6 +35,9 @@ pub struct AbfConfig {
     pub default_build_platform: String,
     #[serde(default)]
     pub default_publish_status: String,
+    /// `enabled` — дописывать %changelog из git log при локальной сборке.
+    #[serde(default = "default_changelog")]
+    pub changelog: String,
     #[serde(default = "default_config_version")]
     pub config_version: u32,
 
@@ -50,6 +53,10 @@ pub struct AbfConfig {
 
 fn default_config_version() -> u32 {
     CONFIG_VERSION
+}
+
+fn default_changelog() -> String {
+    "disabled".to_string()
 }
 
 #[derive(Debug, Clone, Default)]
@@ -125,6 +132,7 @@ impl Default for AbfConfig {
             default_branch: "master".to_string(),
             default_build_platform: "rosa2014.1".to_string(),
             default_publish_status: "default".to_string(),
+            changelog: default_changelog(),
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
@@ -204,6 +212,7 @@ impl AbfConfig {
             default_branch,
             default_build_platform,
             default_publish_status: "default".to_string(),
+            changelog: default_changelog(),
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
@@ -296,6 +305,10 @@ impl AbfConfig {
                 .cloned()
                 .unwrap_or_else(|| "rosa2014.1".to_string()),
             default_publish_status: publish,
+            changelog: user
+                .get("changelog")
+                .cloned()
+                .unwrap_or_else(default_changelog),
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,

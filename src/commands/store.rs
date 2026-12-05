@@ -15,7 +15,7 @@ pub fn run(config: &AbfConfig, path: &str) -> Result<String, Error> {
     }
     let client = ApiClient::new(config.clone())?;
     let hash = client.upload_file(&expanded)?;
-    println!("{}", hash);
+    println!("{}: {}", path, hash);
     Ok(hash)
 }
 

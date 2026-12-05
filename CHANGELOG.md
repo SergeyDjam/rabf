@@ -8,6 +8,46 @@
 
 ### Changed
 
+- CI: статические musl-сборки для `x86_64`, `i686`, `aarch64`, `armv7`
+  (экспериментально `riscv64`, `loongarch64` — ring/rustls их пока не
+  поддерживает).
+- CI: нативная musl-сборка в **Alpine 3.24**.
+- CI: публикация всех артефактов и `SHA256SUMS` в GitHub Release по тегам `v*`
+  (`softprops/action-gh-release`).
+
+## [0.6.0] — 2026-12-05
+
+### Changed (сверка с обновлённым эталоном abf-console-client 3.0.3.16)
+
+- `publish`: теперь `PUT /api/v1/build_lists/<id>/publish.json` с телом
+  `{"nothing": 1}`; разрешены статусы `0, 6000, 8000, 11000, 12000`; ответ
+  читается из `build_list.message`.
+- `mock-urpm` переименован в `mock` (конфиги `/etc/abf/mock/configs`,
+  бинарник `mock`); старый `mock-urpm` оставлен alias'ом.
+- `build`/`chain-build`: `--cached-chroot` заменён на `--no-cached-chroot`
+  (кэш включён по умолчанию).
+- `rpmbuild`: поддержка `-b p`, дописывание `%changelog` из `git log` при
+  `[user] changelog = enabled`.
+- `create`: добавлен `--visibility`.
+- `store`: вывод `path: hash`.
+- `get`/`remote`: поддержка `git@`-URI; `openmandriva` в `default_group`
+  не подставляет группу.
+- Обновлены эвристики архитектур для rosa2019/2021/2023, cooker/rolling,
+  openmandriva 4.2.
+- `put`: новые расширения архивов (`run`, `crate`, `tar.zst`, `tar.lzma`);
+  JSON-файлы считаются текстовыми.
+- Конфиг: новый ключ `changelog` (`disabled` по умолчанию).
+
+### Verified
+
+- `cargo build --release`, `cargo test --release`, `cargo clippy --all-targets --locked -- -D warnings` — успешно.
+
+[0.6.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.0
+
+## Unreleased
+
+### Changed
+
 - GitHub Actions: `actions/checkout` теперь использует `github.ref_name` вместо
   SHA по умолчанию (устраняет `couldn't find remote ref <sha>` после force-push).
 - Добавлен `.github/workflows/ci.yml` (fmt + build + test + clippy на push/PR).

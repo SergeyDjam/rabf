@@ -41,7 +41,7 @@ fn split_project(config: &AbfConfig, project: &str) -> Result<(String, String), 
     if let Some(second) = parts.next() {
         return Ok((first.to_string(), second.to_string()));
     }
-    if config.git_uri.contains("github.com") {
+    if config.git_uri.contains("github.com") || config.default_group.contains("openmandriva") {
         return Ok((String::new(), first.to_string()));
     }
     if config.default_group.is_empty() {
@@ -51,11 +51,15 @@ fn split_project(config: &AbfConfig, project: &str) -> Result<(String, String), 
 }
 
 fn clone_url(config: &AbfConfig, owner: &str, name: &str) -> String {
-    let base = config.git_uri.trim_end_matches('/');
-    if owner.is_empty() {
-        format!("{}/{}.git", base, name)
+    let project = if owner.is_empty() {
+        name.to_string()
     } else {
-        format!("{}/{}/{}.git", base, owner, name)
+        format!("{}/{}", owner, name)
+    };
+    if config.git_uri.starts_with("git@") {
+        format!("{}:{}.git", config.git_uri.trim_end_matches(':'), project)
+    } else {
+        format!("{}/{}.git", config.git_uri.trim_end_matches('/'), project)
     }
 }
 
@@ -76,6 +80,14 @@ mod tests {
             clone_url(&config, "djam", "hello"),
             "https://djam@abf.rosa.ru/djam/hello.git"
         );
+    }
+
+    #[test]
+    fn supports_scp_like_git_uri() {
+        let mut config = AbfConfig::default();
+        config.git_uri = "git@github.com".to_string();
+        config.default_group = "openmandriva".to_string();
+        assert_eq!(clone_url(&config, "", "hello"), "git@github.com:hello.git");
     }
 
     #[test]

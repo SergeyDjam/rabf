@@ -7,6 +7,7 @@ default_group = "your_login"
 default_branch = "master"
 default_build_platform = "rosa2014.1"
 default_publish_status = "default"
+changelog = "disabled"
 config_version = 4
 
 # Простой вариант: секреты прямо в конфиге
