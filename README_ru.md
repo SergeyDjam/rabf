@@ -28,7 +28,7 @@ Python-клиента из `/config/home/projects/ABF/abf-console-client-src`
 | ETag-кэш `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Интерактивный first-start при отсутствии конфига | ✅ |
 | `kpx` (источник секретов) | ⚠️ работает через `keepassxc-cli`, полный Browser API не реализован |
-| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (44 теста), `cargo clippy --all-targets --locked -- -D warnings` |
+| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (45 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Сборка
 

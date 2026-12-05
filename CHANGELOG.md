@@ -16,6 +16,19 @@
   и нативная musl-сборка в Alpine (`rust:alpine`, т.к. cargo 1.83 не умеет
   edition2024). `i586` заменён на `i686`: ring требует SSE2.
 
+## [0.5.6] — 2026-12-05
+
+### Fixed
+
+- Раскрываются условные определения макросов вида
+  `%{!?url:%global url https://...}` — теперь `%{url}` в `Source0` работает.
+- `put`: скачивание `SourceN: https://...` сначала через reqwest с нормальным
+  User-Agent, затем fallback на `wget -c` / `curl -L` (некоторые сайты отдают
+  тело, которое reqwest не декодирует).
+- Добавлен тест на условный `%{url}`; всего 45 тестов.
+
+[0.5.6]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.6
+
 ## [0.5.5] — 2026-12-01
 
 ### Fixed

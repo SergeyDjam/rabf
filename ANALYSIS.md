@@ -123,7 +123,7 @@ first-start не являются командами и остаются вне 
 
 1. `cargo fmt --all && cargo build --release && cargo test --release` и
    `cargo clippy --all-targets --locked -- -D warnings` — уже выполнено успешно
-   (30.11.2026), 44 теста, 0 предупреждений при `-D warnings`.
+   (30.11.2026), 45 тестов, 0 предупреждений при `-D warnings`.
 2. Проверить эндпоинты на живом ABF (`get_id`, `platforms_for_build`, arches,
    `build_lists`, `search`, `info`) и уточнить модели ответов.
 3. Доделать упрощённые места: полную автоматическую резолюцию `build`,

@@ -253,16 +253,45 @@ fn sources_mapping(root: &mut Value) -> Result<&mut Mapping, Error> {
 }
 
 /// Скачать исходник по URL из `SourceN:`.
+/// Сначала reqwest, затем wget/curl как fallback для сайтов, которые
+/// отдают странные Content-Encoding/редиректы.
 fn download_url(url: &str, dest: &std::path::Path) -> Result<(), Error> {
-    let response = reqwest::blocking::get(url)?;
-    if !response.status().is_success() {
-        return Err(Error::Api(format!("HTTP {}", response.status())));
-    }
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    std::fs::write(dest, response.bytes()?)?;
-    Ok(())
+
+    let reqwest_result = (|| -> Result<(), Error> {
+        let client = reqwest::blocking::Client::builder()
+            .user_agent(format!("rabf/{}", env!("CARGO_PKG_VERSION")))
+            .build()?;
+        let response = client.get(url).send()?;
+        if !response.status().is_success() {
+            return Err(Error::Api(format!("HTTP {}", response.status())));
+        }
+        std::fs::write(dest, response.bytes()?)?;
+        Ok(())
+    })();
+    if reqwest_result.is_ok() {
+        return Ok(());
+    }
+
+    for program in ["wget", "curl"] {
+        let status = if program == "wget" {
+            std::process::Command::new(program)
+                .args(["-c", "-O", &dest.to_string_lossy(), url])
+                .status()
+        } else {
+            std::process::Command::new(program)
+                .args(["-L", "-o", &dest.to_string_lossy(), url])
+                .status()
+        };
+        if let Ok(status) = status {
+            if status.success() && dest.is_file() {
+                return Ok(());
+            }
+        }
+    }
+    reqwest_result
 }
 
 /// Запросить %{_sourcedir} у rpm (если установлен).

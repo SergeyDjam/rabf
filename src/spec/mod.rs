@@ -28,7 +28,8 @@ pub fn parse_spec(spec_path: &Path) -> Result<SpecData, Error> {
     let release_re = Regex::new(r"(?i)^Release\s*:\s*(.+)$")?;
     let source_re = Regex::new(r"(?i)^Source\d*\s*:\s*(.+)$")?;
     let patch_re = Regex::new(r"(?i)^Patch\d*\s*:\s*(.+)$")?;
-    let define_re = Regex::new(r"(?i)^%(?:define|global)\s+(\w+)\s+(.+)$")?;
+    // Не анкорим: макрос может быть внутри условия `%{!?url:%global url ...}`.
+    let define_re = Regex::new(r"(?i)%(?:define|global)\s+(\w+)\s+(.+)$")?;
 
     let mut macros: HashMap<String, String> = HashMap::new();
     // Встроенные макросы rpm (%{_arch} и т.п.) доступны через rpm --eval.
@@ -50,8 +51,17 @@ pub fn parse_spec(spec_path: &Path) -> Result<SpecData, Error> {
 
     // Первый проход: Name/Version/Release и определения макросов.
     for line in &lines {
+        if line.trim_start().starts_with('#') {
+            continue;
+        }
         if let Some(caps) = define_re.captures(line) {
-            macros.insert(caps[1].to_lowercase(), caps[2].trim().to_string());
+            let mut value = caps[2].trim().to_string();
+            // Закрывающая скобка условия `%{!?url:%global url ...}`.
+            if line.trim_start().starts_with("%{") && value.ends_with('}') {
+                value.pop();
+                value = value.trim_end().to_string();
+            }
+            macros.insert(caps[1].to_lowercase(), value);
         } else if let Some(caps) = name_re.captures(line) {
             name = caps[1].trim().to_string();
         } else if let Some(caps) = version_re.captures(line) {
@@ -191,6 +201,24 @@ mod tests {
             ]
         );
         assert_eq!(spec.patches, vec!["gitea-runner-fix.patch"]);
+    }
+
+    #[test]
+    fn expands_conditional_url_macro() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bat.spec");
+        std::fs::write(
+            &path,
+            "%{!?url:%global url https://github.com/sharkdp/bat}\n\
+             Name: bat\nVersion: 0.27.0\n\
+             Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz\n",
+        )
+        .unwrap();
+        let spec = parse_spec(&path).unwrap();
+        assert_eq!(
+            spec.sources,
+            vec!["https://github.com/sharkdp/bat/archive/v0.27.0/bat-0.27.0.tar.gz"]
+        );
     }
 
     #[test]
