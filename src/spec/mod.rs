@@ -26,6 +26,8 @@ pub fn parse_spec(spec_path: &Path) -> Result<SpecData, Error> {
     let name_re = Regex::new(r"(?i)^Name\s*:\s*(.+)$")?;
     let version_re = Regex::new(r"(?i)^Version\s*:\s*(.+)$")?;
     let release_re = Regex::new(r"(?i)^Release\s*:\s*(.+)$")?;
+    // Многие spec'ы используют `%{url}` в Source0, определяя его тегом URL:.
+    let url_re = Regex::new(r"(?i)^URL\s*:\s*(.+)$")?;
     let source_re = Regex::new(r"(?i)^Source\d*\s*:\s*(.+)$")?;
     let patch_re = Regex::new(r"(?i)^Patch\d*\s*:\s*(.+)$")?;
     // Не анкорим: макрос может быть внутри условия `%{!?url:%global url ...}`.
@@ -68,6 +70,8 @@ pub fn parse_spec(spec_path: &Path) -> Result<SpecData, Error> {
             version = caps[1].trim().to_string();
         } else if let Some(caps) = release_re.captures(line) {
             macros.insert("release".to_string(), caps[1].trim().to_string());
+        } else if let Some(caps) = url_re.captures(line) {
+            macros.insert("url".to_string(), caps[1].trim().to_string());
         }
     }
     if name.is_empty() || version.is_empty() {
@@ -201,6 +205,24 @@ mod tests {
             ]
         );
         assert_eq!(spec.patches, vec!["gitea-runner-fix.patch"]);
+    }
+
+    #[test]
+    fn expands_url_tag_macro() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rabf.spec");
+        std::fs::write(
+            &path,
+            "Name: rabf\nVersion: 0.6.3\n\
+             URL: https://github.com/SergeyDjam/rabf\n\
+             Source0: %{url}/archive/v%{version}/%{name}-%{version}.tar.gz\n",
+        )
+        .unwrap();
+        let spec = parse_spec(&path).unwrap();
+        assert_eq!(
+            spec.sources,
+            vec!["https://github.com/SergeyDjam/rabf/archive/v0.6.3/rabf-0.6.3.tar.gz"]
+        );
     }
 
     #[test]

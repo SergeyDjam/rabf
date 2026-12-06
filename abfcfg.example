@@ -21,3 +21,6 @@ su = search users
 sg = search groups
 spl = search platforms
 sp = search projects
+
+[rules]
+put.autoload = on

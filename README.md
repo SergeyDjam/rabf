@@ -28,7 +28,7 @@ and then **verified against the reference Python client** in
 | ETag cache `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Interactive first-start | ✅ |
 | `kpx` secret source | ⚠️ uses `keepassxc-cli`; full Browser API not implemented |
-| Build/tests | ✅ `cargo build --release`, `cargo test --release` (48 tests), `cargo clippy --all-targets --locked -- -D warnings` |
+| Build/tests | ✅ `cargo build --release`, `cargo test --release` (55 tests), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Build
 
@@ -70,6 +70,8 @@ The reference stores settings in INI `~/.abfcfg` (schema version 4, see
 `~/.config/abf/config.toml` and keeps the old file. TOML always wins.
 Keys: `abf_url`, `file_store_url`, `git_uri`, `default_group`,
 `default_branch`, `default_build_platform`, `default_publish_status`, `changelog`.
+`put` autoload is controlled by `[rules] "put.autoload" = true` (INI:
+`put.autoload = on`).
 
 ## Usage
 

@@ -60,3 +60,8 @@ value = "your_password"
 # source = "vault"
 # value = "secret/data/abf"
 # field = "password"
+
+# Правила поведения
+[rules]
+# Автоматически скачивать отсутствующие SourceN (URL/FileStore)
+"put.autoload" = true

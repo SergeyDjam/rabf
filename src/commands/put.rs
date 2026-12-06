@@ -106,6 +106,7 @@ fn upload_files(
         parse_spec(&spec_path)?.sources
     };
 
+    let autoload = config.rules.put_autoload;
     let mut errors = 0usize;
     let mut changed = false;
     for src in names {
@@ -150,7 +151,7 @@ fn upload_files(
                 }
             }
         }
-        if missing && is_url {
+        if missing && autoload && is_url {
             println!("{}: downloading source from URL", src);
             match download_url(&src, &path) {
                 Ok(()) => missing = false,
@@ -158,17 +159,22 @@ fn upload_files(
             }
         }
         if missing {
-            if recorded_hash.is_some() {
+            if is_url {
+                if autoload {
+                    errors += 1;
+                } else {
+                    println!("{}: URL will be used instead. Skipping.", src);
+                }
+            } else if recorded_hash.is_some() {
                 println!(
                     "{}: not found or empty, but listed in .abf.yml. Skipping.",
                     src
                 );
             } else {
-                eprintln!(
-                    "error: Source file {} does not exist, skipping!",
-                    path.display()
-                );
-                errors += 1;
+                // Для простого имени без URL и без записи в .abf.yml скачать
+                // нечего: autoload тут не поможет. Это предупреждение, а не
+                // фатальная ошибка — put продолжит commit/push.
+                println!("{}: Source file does not exist, skipping.", path.display());
             }
             continue;
         }
@@ -252,7 +258,7 @@ fn sources_mapping(root: &mut Value) -> Result<&mut Mapping, Error> {
     }
 }
 
-/// Скачать исходник по URL из `SourceN:`.
+/// Скачать исходник по URL из `SourceN:` (режим `rules.put.autoload = on`).
 /// Сначала reqwest, затем wget/curl как fallback для сайтов, которые
 /// отдают странные Content-Encoding/редиректы.
 fn download_url(url: &str, dest: &std::path::Path) -> Result<(), Error> {

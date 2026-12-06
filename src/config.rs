@@ -6,14 +6,82 @@
 
 use crate::credentials::{CredentialContext, KeepassxcDefaults, SecretSpec, VaultDefaults};
 use crate::error::Error;
+use serde::de::{self, Visitor};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub const CONFIG_VERSION: u32 = 4;
 pub const DEFAULT_ABF_URL: &str = "https://abf.rosalinux.ru";
 pub const DEFAULT_FILESTORE_URL: &str = "http://file-store.rosalinux.ru";
+
+/// Секция `[rules]`. В INI/TOML ключ называется `put.autoload`
+/// (допускается и `put_autoload`).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct RulesConfig {
+    #[serde(
+        rename = "put.autoload",
+        alias = "put_autoload",
+        default = "default_true",
+        deserialize_with = "deserialize_boolish"
+    )]
+    pub put_autoload: bool,
+}
+
+impl Default for RulesConfig {
+    fn default() -> Self {
+        Self { put_autoload: true }
+    }
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Принимает `true/false`, `on/off`, `1/0`, `yes/no` (строкой или bool).
+fn deserialize_boolish<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    struct BoolishVisitor;
+
+    impl Visitor<'_> for BoolishVisitor {
+        type Value = bool;
+
+        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+            f.write_str("bool or on/off/true/false/yes/no")
+        }
+
+        fn visit_bool<E>(self, value: bool) -> Result<bool, E> {
+            Ok(value)
+        }
+
+        fn visit_str<E: de::Error>(self, value: &str) -> Result<bool, E> {
+            parse_boolish(value)
+                .ok_or_else(|| E::custom(format!("invalid boolean value '{}'", value)))
+        }
+
+        fn visit_i64<E: de::Error>(self, value: i64) -> Result<bool, E> {
+            match value {
+                0 => Ok(false),
+                1 => Ok(true),
+                _ => Err(E::custom(format!("invalid boolean value '{}'", value))),
+            }
+        }
+    }
+
+    deserializer.deserialize_any(BoolishVisitor)
+}
+
+fn parse_boolish(value: &str) -> Option<bool> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "on" | "yes" => Some(true),
+        "0" | "false" | "off" | "no" => Some(false),
+        _ => None,
+    }
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct AbfConfig {
@@ -40,6 +108,8 @@ pub struct AbfConfig {
     pub changelog: String,
     #[serde(default = "default_config_version")]
     pub config_version: u32,
+    #[serde(default)]
+    pub rules: RulesConfig,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keepassxc: Option<KeepassxcDefaults>,
@@ -146,6 +216,7 @@ impl AbfConfig {
             default_branch,
             default_build_platform,
             default_publish_status,
+            rules: RulesConfig::default(),
             config_version: CONFIG_VERSION,
             changelog: default_changelog(),
             keepassxc: None,
@@ -169,6 +240,7 @@ impl Default for AbfConfig {
             default_build_platform: "rosa2014.1".to_string(),
             default_publish_status: "default".to_string(),
             changelog: default_changelog(),
+            rules: RulesConfig::default(),
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
@@ -249,6 +321,7 @@ impl AbfConfig {
             default_build_platform,
             default_publish_status: "default".to_string(),
             changelog: default_changelog(),
+            rules: RulesConfig::default(),
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
@@ -321,6 +394,17 @@ impl AbfConfig {
             "default".to_string()
         };
 
+        let rules = sections
+            .get("rules")
+            .and_then(|section| {
+                section
+                    .get("put.autoload")
+                    .or_else(|| section.get("put_autoload"))
+                    .and_then(|value| parse_boolish(value))
+            })
+            .map(|put_autoload| RulesConfig { put_autoload })
+            .unwrap_or_default();
+
         let config = Self {
             api_url,
             file_store_url,
@@ -345,6 +429,7 @@ impl AbfConfig {
                 .get("changelog")
                 .cloned()
                 .unwrap_or_else(default_changelog),
+            rules,
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
@@ -447,5 +532,56 @@ fn derive_git_uri(api_url: &str, login: &str) -> String {
     match api_url.split_once("//") {
         Some((scheme, rest)) => format!("{}//{}@{}", scheme, login, rest.trim_end_matches('/')),
         None => format!("{}@{}", login, api_url.trim_end_matches('/')),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_boolish_values() {
+        for value in ["on", "ON", "true", "yes", "1"] {
+            assert_eq!(parse_boolish(value), Some(true), "{value}");
+        }
+        for value in ["off", "FALSE", "no", "0"] {
+            assert_eq!(parse_boolish(value), Some(false), "{value}");
+        }
+        assert_eq!(parse_boolish("maybe"), None);
+    }
+
+    #[test]
+    fn rules_are_parsed_from_legacy_ini() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".abfcfg");
+        std::fs::write(
+            &path,
+            "[main]\nabf_url=https://abf.rosalinux.ru\nfile_store_url=http://file-store.rosalinux.ru\nconfig_version=4\n\
+             [user]\nlogin=u\npassword=p\n[rules]\nput.autoload = off\n",
+        )
+        .unwrap();
+        let config = AbfConfig::load_legacy_ini(&path).unwrap();
+        assert!(!config.rules.put_autoload);
+    }
+
+    #[test]
+    fn rules_are_parsed_from_toml() {
+        let toml = r#"
+api_url = "https://abf.rosalinux.ru"
+file_store_url = "http://file-store.rosalinux.ru"
+
+[rules]
+"put.autoload" = "on"
+
+[login]
+source = "plain"
+value = "u"
+
+[password]
+source = "plain"
+value = "p"
+"#;
+        let config: AbfConfig = toml::from_str(toml).unwrap();
+        assert!(config.rules.put_autoload);
     }
 }

@@ -4,6 +4,35 @@
 [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии следуют
 [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.6.3] — 2026-12-06
+
+### Added / Changed
+
+- `put`: возвращено полное поведение autoload — отсутствующие `SourceN`
+  скачиваются (URL) или восстанавливаются из FileStore по хешу из `.abf.yml`,
+  затем загружаются в FileStore.
+- Поведение управляется секцией конфига `[rules]`:
+  ```ini
+  [rules]
+  put.autoload = on   # on/off/true/false/yes/no/1/0
+  ```
+  В TOML: `[rules]` + `"put.autoload" = true` (или `put_autoload = true`).
+  `on`: URL/FileStore-ресурсы скачиваются автоматически; `off`: URL-источники
+  не скачиваются. Если у Source нет URL и нет записи в `.abf.yml`, скачивать
+  нечего — выводится предупреждение и файл пропускается (не фатальная ошибка).
+- `spec`: тег `URL:` теперь доступен как макрос `%{url}`, поэтому
+  `Source0: %{url}/archive/...` раскрывается в полноценный URL и скачивается
+  при `put.autoload=on`.
+- Добавлены тесты: autoload on/off, URL-загрузка с последующим upload,
+  парсинг `[rules]` из INI и TOML, раскрытие `%{url}` из тега `URL:`.
+
+### Verified
+
+- `cargo fmt`, `cargo build --release`, `cargo test --release` (55 тестов),
+  `cargo clippy --all-targets --locked -- -D warnings` — успешно.
+
+[0.6.3]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.3
+
 ## [0.6.2] — 2026-12-05
 
 ### Added / Changed
@@ -23,7 +52,7 @@
 
 ### Verified
 
-- `cargo fmt`, `cargo build --release`, `cargo test --release` (48 тестов),
+- `cargo fmt`, `cargo build --release`, `cargo test --release` (49 тестов),
   `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
 [0.6.2]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.2

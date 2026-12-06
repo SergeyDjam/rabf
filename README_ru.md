@@ -28,7 +28,7 @@ Python-клиента из `/config/home/projects/ABF/abf-console-client-src`
 | ETag-кэш `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Интерактивный first-start при отсутствии конфига | ✅ |
 | `kpx` (источник секретов) | ⚠️ работает через `keepassxc-cli`, полный Browser API не реализован |
-| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (48 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
+| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (55 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Сборка
 
@@ -82,7 +82,9 @@ CC_riscv64gc_unknown_linux_musl=musl-gcc \
 
 Ключи, унаследованные от эталона: `abf_url`, `file_store_url`, `git_uri`,
 `default_group`, `default_branch`, `default_build_platform`,
-`default_publish_status`.
+`default_publish_status`, `changelog`.
+Автозагрузка `put` управляется секцией `[rules]`: `"put.autoload" = true`
+(в INI — `put.autoload = on`; допустимы `on/off/true/false/yes/no/1/0`).
 
 ## Использование
 

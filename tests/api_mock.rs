@@ -190,6 +190,126 @@ fn get_json_uses_etag_cache_on_304() {
 }
 
 #[test]
+fn put_skips_missing_source_without_yaml_entry() {
+    let _guard = CWD_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::write(
+        root.join("hello.spec"),
+        "Name: hello\nVersion: 1.0\nSource0: %{name}-%{version}.tar.gz\n",
+    )
+    .unwrap();
+
+    let mock = Mock::new(vec![]);
+    let mut config = mock.config();
+    config.rules.put_autoload = false;
+    let old_dir = std::env::current_dir().unwrap();
+    std::env::set_current_dir(root).unwrap();
+    let result = put::run(
+        &config,
+        put::PutOptions {
+            message: None,
+            add_folders: false,
+            add_binaries: false,
+            minimal_file_size: "0".to_string(),
+            keep_files: true,
+            upload_all: false,
+        },
+    );
+    std::env::set_current_dir(old_dir).unwrap();
+
+    // Отсутствующий Source без записи в .abf.yml — не фатальная ошибка.
+    result.unwrap();
+    assert!(!root.join("hello-1.0.tar.gz").exists());
+    mock.finish();
+}
+
+#[test]
+fn put_skips_unresolvable_source_when_autoload_enabled() {
+    let _guard = CWD_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::write(
+        root.join("hello.spec"),
+        "Name: hello\nVersion: 1.0\nSource0: %{name}-%{version}.tar.gz\n",
+    )
+    .unwrap();
+
+    let mock = Mock::new(vec![]);
+    let config = mock.config(); // rules.put_autoload = true по умолчанию
+    let old_dir = std::env::current_dir().unwrap();
+    std::env::set_current_dir(root).unwrap();
+    let result = put::run(
+        &config,
+        put::PutOptions {
+            message: None,
+            add_folders: false,
+            add_binaries: false,
+            minimal_file_size: "0".to_string(),
+            keep_files: true,
+            upload_all: false,
+        },
+    );
+    std::env::set_current_dir(old_dir).unwrap();
+
+    // Нет ни локального файла, ни URL, ни записи в .abf.yml — скачать нечего,
+    // но put не должен падать.
+    result.unwrap();
+    mock.finish();
+}
+
+#[test]
+fn put_autoload_downloads_url_source_and_uploads() {
+    let _guard = CWD_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    let mock = Mock::new(vec![
+        // загрузка по URL
+        (200, "binary\u{0}data".to_string(), String::new()),
+        // проверка дедупликации в FileStore
+        (200, r#"{"file_stores":[]}"#.to_string(), String::new()),
+        // multipart-загрузка
+        (
+            200,
+            r#"{"sha1_hash":"uploadedhash"}"#.to_string(),
+            String::new(),
+        ),
+    ]);
+    std::fs::write(
+        root.join("hello.spec"),
+        format!(
+            "Name: hello\nVersion: 1.0\nSource0: {}/hello-1.0.tar.gz\n",
+            mock.url
+        ),
+    )
+    .unwrap();
+    let config = mock.config(); // put.autoload=true по умолчанию
+    let old_dir = std::env::current_dir().unwrap();
+    std::env::set_current_dir(root).unwrap();
+    let result = put::run(
+        &config,
+        put::PutOptions {
+            message: None,
+            add_folders: false,
+            add_binaries: false,
+            minimal_file_size: "0".to_string(),
+            keep_files: true,
+            upload_all: false,
+        },
+    );
+    std::env::set_current_dir(old_dir).unwrap();
+    result.unwrap();
+
+    assert!(root.join("hello-1.0.tar.gz").exists());
+    let yaml = std::fs::read_to_string(root.join(".abf.yml")).unwrap();
+    assert!(yaml.contains("uploadedhash"), "yaml: {}", yaml);
+    mock.finish();
+}
+
+#[test]
 fn put_restores_missing_source_from_filestore() {
     let _guard = CWD_LOCK.lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
