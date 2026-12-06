@@ -28,7 +28,7 @@ and then **verified against the reference Python client** in
 | ETag cache `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Interactive first-start | ✅ |
 | `kpx` secret source | ⚠️ uses `keepassxc-cli`; full Browser API not implemented |
-| Build/tests | ✅ `cargo build --release`, `cargo test --release` (46 tests), `cargo clippy --all-targets --locked -- -D warnings` |
+| Build/tests | ✅ `cargo build --release`, `cargo test --release` (48 tests), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Build
 

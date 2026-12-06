@@ -4,6 +4,30 @@
 [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии следуют
 [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.6.2] — 2026-12-05
+
+### Added / Changed
+
+- FileStore-загрузки поддерживают **докачку по HTTP Range**: при наличии
+  частичного файла отправляется `Range: bytes=N-`, ответ `206` дописывается,
+  а `200` (сервер игнорирует Range) корректно перезаписывает файл.
+  Добавлены тесты на оба сценария.
+- `fetch` по хешу берёт имя файла из `Content-Disposition` и использует
+  докачку, как `wget -c --content-disposition` в эталоне.
+- `fetch` при несовпадении SHA1 удаляет локальный файл перед загрузкой, чтобы
+  Range-докачка не могла оставить битое содержимое (например, при ответе 416).
+- `AbfConfig` можно собрать из внешних значений через `from_parts()` (для
+  встраивания/MCP-сервера).
+- Кеш секретов в `AbfConfig` теперь `Arc<Mutex<_>>` вместо `RefCell` —
+  конфиг можно безопасно использовать из нескольких потоков.
+
+### Verified
+
+- `cargo fmt`, `cargo build --release`, `cargo test --release` (48 тестов),
+  `cargo clippy --all-targets --locked -- -D warnings` — успешно.
+
+[0.6.2]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.2
+
 ## [0.6.1] — 2026-12-05
 
 ### Changed
@@ -54,6 +78,27 @@
 [0.6.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.0
 
 ## Unreleased
+
+### Added
+
+- `AbfConfig::from_parts` — сборка конфига без скрытых дефолтов (используется
+  MCP-сервером, где все адреса задаются во внешнем TOML).
+
+### Changed
+
+- Кэш секретов `ResolvedCredentials` переведён с `RefCell` на `Arc<Mutex>`:
+  `AbfConfig` теперь `Sync`, что позволяет делить `ApiClient` между потоками
+  (`tokio::spawn_blocking` в `abf-mcp`).
+- `fetch`: FileStore-файлы скачиваются с докачкой (`Range: bytes=N-` и запись в
+  append-режиме); при игнорировании диапазона сервером файл корректно
+  перезаписывается. В эталоне 3.0.3.16 докачка де-факто перезаписывала файл.
+- Алиас ветки `rosa2014.1 → current` заменён на `rosa2023.1 → rosa13`, как в
+  эталоне 3.0.3.16.
+
+### Tests
+
+- Добавлены тесты докачки FileStore: `206 Partial Content` с `Range` и
+  `200 OK` при игнорировании диапазона (всего 37 тестов lib).
 
 ### Changed
 

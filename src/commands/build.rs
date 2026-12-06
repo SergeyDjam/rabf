@@ -235,7 +235,6 @@ fn resolve_save_to(
     let alias = match branch {
         "master" => "cooker",
         "rosa2023.1" => "rosa13",
-        "rosa2014.1" => "current",
         other => other,
     };
     repos

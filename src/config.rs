@@ -7,9 +7,9 @@
 use crate::credentials::{CredentialContext, KeepassxcDefaults, SecretSpec, VaultDefaults};
 use crate::error::Error;
 use serde::{Deserialize, Serialize};
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 pub const CONFIG_VERSION: u32 = 4;
 pub const DEFAULT_ABF_URL: &str = "https://abf.rosalinux.ru";
@@ -48,7 +48,7 @@ pub struct AbfConfig {
 
     /// Кеш секретов на время работы процесса.
     #[serde(skip, default)]
-    resolved: RefCell<ResolvedCredentials>,
+    resolved: Arc<Mutex<ResolvedCredentials>>,
 }
 
 fn default_config_version() -> u32 {
@@ -119,6 +119,42 @@ pub fn write_ini(
     Ok(())
 }
 
+impl AbfConfig {
+    /// Собрать конфиг из внешних значений без единого дефолта (используется
+    /// MCP-сервером: все точки задаются в его собственном TOML).
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_parts(
+        api_url: String,
+        file_store_url: String,
+        git_uri: String,
+        login: SecretSpec,
+        password: SecretSpec,
+        token: Option<SecretSpec>,
+        default_group: String,
+        default_branch: String,
+        default_build_platform: String,
+        default_publish_status: String,
+    ) -> Self {
+        Self {
+            api_url,
+            file_store_url,
+            git_uri,
+            login,
+            password,
+            token,
+            default_group,
+            default_branch,
+            default_build_platform,
+            default_publish_status,
+            config_version: CONFIG_VERSION,
+            changelog: default_changelog(),
+            keepassxc: None,
+            vault: None,
+            resolved: Arc::new(Mutex::new(ResolvedCredentials::default())),
+        }
+    }
+}
+
 impl Default for AbfConfig {
     fn default() -> Self {
         Self {
@@ -136,7 +172,7 @@ impl Default for AbfConfig {
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
-            resolved: RefCell::new(ResolvedCredentials::default()),
+            resolved: Arc::new(Mutex::new(ResolvedCredentials::default())),
         }
     }
 }
@@ -216,7 +252,7 @@ impl AbfConfig {
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
-            resolved: RefCell::new(ResolvedCredentials::default()),
+            resolved: Arc::new(Mutex::new(ResolvedCredentials::default())),
         };
         let path = Self::toml_path()?;
         config.save_toml(&path)?;
@@ -312,7 +348,7 @@ impl AbfConfig {
             config_version: CONFIG_VERSION,
             keepassxc: None,
             vault: None,
-            resolved: RefCell::new(ResolvedCredentials::default()),
+            resolved: Arc::new(Mutex::new(ResolvedCredentials::default())),
         };
         config.validate()?;
         Ok(config)
@@ -369,33 +405,39 @@ impl AbfConfig {
         }
     }
 
+    fn resolved(&self) -> std::sync::MutexGuard<'_, ResolvedCredentials> {
+        // Отравленный мьютекс не должен ломать чтение секретов: кэш — только
+        // оптимизация, значение можно получить заново из источника.
+        self.resolved.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     pub fn get_login(&self) -> Result<String, Error> {
-        if let Some(value) = self.resolved.borrow().login.clone() {
+        if let Some(value) = self.resolved().login.clone() {
             return Ok(value);
         }
         let value = self.login.get_value(&self.credential_context())?;
-        self.resolved.borrow_mut().login = Some(value.clone());
+        self.resolved().login = Some(value.clone());
         Ok(value)
     }
 
     pub fn get_password(&self) -> Result<String, Error> {
-        if let Some(value) = self.resolved.borrow().password.clone() {
+        if let Some(value) = self.resolved().password.clone() {
             return Ok(value);
         }
         let value = self.password.get_value(&self.credential_context())?;
-        self.resolved.borrow_mut().password = Some(value.clone());
+        self.resolved().password = Some(value.clone());
         Ok(value)
     }
 
     pub fn get_token(&self) -> Result<Option<String>, Error> {
-        if let Some(value) = self.resolved.borrow().token.clone() {
+        if let Some(value) = self.resolved().token.clone() {
             return Ok(value);
         }
         let value = match &self.token {
             Some(source) => Some(source.get_value(&self.credential_context())?),
             None => None,
         };
-        self.resolved.borrow_mut().token = Some(value.clone());
+        self.resolved().token = Some(value.clone());
         Ok(value)
     }
 }
