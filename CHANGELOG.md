@@ -4,6 +4,23 @@
 [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии следуют
 [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.7.0] — 2026-12-08
+
+### Added
+
+- Изучена документация ABF 2015 (`abf-doc-master/content`), уточнены
+  эндпоинты build_lists/projects/repositories/file_store.
+- `build-action`: `cancel`, `publish_testing`, `rerun_tests`,
+  `reject_publish`, `create_container` (PUT `/api/v1/build_lists/<id>/<action>.json`).
+- `build-list`: список заданий сборки с серверными фильтрами
+  (`-f status=6000`, `-f arch_id=2`, `-f ownership=owned`), `--page`,
+  `--per-page` (1..100), опционально `-p project`.
+- `publish` допускает статус `14000` (publishing error into testing) по
+  документации.
+- Тесты на новые команды; всего 58 тестов.
+
+[0.7.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.7.0
+
 ## [0.6.3] — 2026-12-06
 
 ### Added / Changed
@@ -28,7 +45,7 @@
 
 ### Verified
 
-- `cargo fmt`, `cargo build --release`, `cargo test --release` (55 тестов),
+- `cargo fmt`, `cargo build --release`, `cargo test --release` (58 тестов),
   `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
 [0.6.3]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.3

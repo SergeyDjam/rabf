@@ -148,7 +148,7 @@ first-start не являются командами и остаются вне 
 
 1. `cargo fmt --all && cargo build --release && cargo test --release` и
    `cargo clippy --all-targets --locked -- -D warnings` — уже выполнено успешно
-   (30.11.2026), 55 тестов, 0 предупреждений при `-D warnings`.
+   (30.11.2026), 58 тестов, 0 предупреждений при `-D warnings`.
 2. Проверить эндпоинты на живом ABF (`get_id`, `platforms_for_build`, arches,
    `build_lists`, `search`, `info`) и уточнить модели ответов.
 3. Доделать упрощённые места: полную автоматическую резолюцию `build`,
@@ -158,3 +158,28 @@ first-start не являются командами и остаются вне 
    полноценного Browser API.
 5. Сетевые сценарии покрыты мок-сервером (`search`, `info`, `status`,
    `publish`, ETag/304). Дальше — проверка на живом ABF.
+
+## 8. Документация ABF (2015)
+
+Изучен каталог `/config/home/projects/ABF/abf-doc-master/content`. Документация
+описывает API beta-версии и подтверждает то, что уже реализовано:
+
+- Basic Auth на всех API-запросах, JSON, пагинация `page`/`per_page` (до 100),
+  rate limit 2000 запросов/час, unix timestamps.
+- FileStore: `POST /api/v1/upload` с полем `file_store[file]`,
+  `GET /api/v1/file_stores.json?hash=<sha1>`,
+  `GET /api/v1/file_stores/<sha1>` (без авторизации),
+  `DELETE /api/v1/file_stores/<sha1>.json`.
+- `.abf.yml`: плоская карта `sources: "<file>": <sha1>`, скачивание по SHA1
+  и переименование в имя из YAML.
+- `build_lists`: статусы, `POST /api/v1/build_lists.json`, действия
+  `cancel`, `publish`, `publish_into_testing`, `rerun_tests`,
+  `create_container`, `reject_publish`, фильтры `filter[status]`,
+  `filter[arch_id]`, `filter[ownership]` и др.
+- `projects`/`repositories`: `get_id`, `refs_list`, update/fork/alias,
+  add/remove project, packages.csv.
+
+По результатам добавлены `build-action` и `build-list`, а `publish` теперь
+принимает статус `14000`. Документация 2015 года не содержит примеров JSON
+(шаблоны ERB), поэтому модели ответов по-прежнему сверяются с эталонным
+клиентом 3.0.3.16.

@@ -26,6 +26,11 @@ fn all_reference_commands_are_registered() {
         (&["mock-urpm", "-c", "cooker-x86_64"], "mock"),
         (&["rpmbuild", "-b", "a"], "rpmbuild"),
         (&["publish", "123"], "publish"),
+        (&["build-action", "cancel", "123"], "build-action"),
+        (
+            &["build-list", "-p", "djam/hello", "-f", "status=6000"],
+            "build-list",
+        ),
         (&["copy", "master", "test"], "copy"),
         (
             &["pullrequest", "master", "cooker", "t", "b"],
@@ -55,6 +60,8 @@ fn all_reference_commands_are_registered() {
             Commands::Status { .. } => "status",
             Commands::Build { .. } => "build",
             Commands::Publish { .. } => "publish",
+            Commands::BuildAction { .. } => "build-action",
+            Commands::BuildList { .. } => "build-list",
             Commands::Search { .. } => "search",
             Commands::Info { .. } => "info",
             Commands::Show { .. } => "show",

@@ -112,6 +112,27 @@ pub enum Commands {
         ids: Vec<String>,
     },
 
+    /// Perform an action on build tasks: cancel, publish_testing, rerun_tests,
+    /// reject_publish or create_container
+    BuildAction {
+        #[arg(value_parser = ["cancel", "publish_testing", "rerun_tests", "reject_publish", "create_container"])]
+        action: String,
+        #[arg(value_name = "ID", required = true)]
+        ids: Vec<String>,
+    },
+
+    /// List build tasks with optional filters (name=value)
+    BuildList {
+        #[arg(short, long)]
+        project: Option<String>,
+        #[arg(long, default_value_t = 1)]
+        page: u32,
+        #[arg(long, default_value_t = 20)]
+        per_page: u32,
+        #[arg(short, long = "filter", value_name = "name=value")]
+        filters: Vec<String>,
+    },
+
     /// Search ABF: users, groups, platforms, projects
     Search {
         #[arg(value_parser = ["users", "groups", "platforms", "projects"])]

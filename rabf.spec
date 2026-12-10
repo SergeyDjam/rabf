@@ -6,7 +6,7 @@
 %define optproxy %{?proxy:--proxy %{proxy}}
 
 Name:		rabf
-Version:	0.6.3
+Version:	0.7.0
 Release:	1
 Summary:	ABF console client rewritten in Rust
 URL:		https://r11.org.ru

@@ -2,6 +2,7 @@ use clap::Parser;
 use rabf::cli::{Cli, Commands};
 use rabf::commands::alias;
 use rabf::commands::build::BuildOptions;
+use rabf::commands::build_list::BuildListOptions;
 use rabf::commands::chain_build::ChainOptions;
 use rabf::commands::clean;
 use rabf::commands::create::CreateFromSrpmOptions;
@@ -120,6 +121,23 @@ fn run(cli: Cli) -> Result<(), Error> {
             },
         ),
         Commands::Publish { ids } => rabf::commands::publish::run(&config, ids),
+        Commands::BuildAction { action, ids } => {
+            rabf::commands::build_action::run(&config, &action, ids)
+        }
+        Commands::BuildList {
+            project,
+            page,
+            per_page,
+            filters,
+        } => rabf::commands::build_list::run(
+            &config,
+            BuildListOptions {
+                project,
+                page,
+                per_page,
+                filters,
+            },
+        ),
         Commands::Search { kind, query } => rabf::commands::search::run(&config, &kind, &query),
         Commands::Info {
             kind,

@@ -24,11 +24,12 @@ and then **verified against the reference Python client** in
 | `copy --pack` | ✅ tarball + directory cleanup |
 | Config: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ |
 | Secrets: `plain`, `env`, `keyring`, `keepassxc`, `vault` | ✅ |
-| **All 29 reference commands** (including `help`) | ✅ |
+| All 29 reference commands (including `help`) | ✅ |
+| Extra API-doc commands: `build-action`, `build-list` | ✅ |
 | ETag cache `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Interactive first-start | ✅ |
 | `kpx` secret source | ⚠️ uses `keepassxc-cli`; full Browser API not implemented |
-| Build/tests | ✅ `cargo build --release`, `cargo test --release` (55 tests), `cargo clippy --all-targets --locked -- -D warnings` |
+| Build/tests | ✅ `cargo build --release`, `cargo test --release` (58 tests), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Build
 
@@ -90,6 +91,8 @@ rabf search projects hello
 rabf info platforms
 rabf show buildlists -p djam/hello
 rabf publish 123 124
+rabf build-list -f status=6000 -f ownership=owned
+rabf build-action cancel 123
 rabf mock -c cooker-x86_64
 rabf alias add st status
 rabf clean --auto-remove

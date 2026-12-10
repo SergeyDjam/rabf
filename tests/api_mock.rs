@@ -1,7 +1,7 @@
 //! Сетевые сценарии команд на локальном мок-сервере (без реального ABF).
 
 use rabf::api::ApiClient;
-use rabf::commands::{info, publish, put, search, status};
+use rabf::commands::{build_action, build_list, info, publish, put, search, status};
 use rabf::config::AbfConfig;
 use rabf::credentials::SecretSpec;
 use std::collections::VecDeque;
@@ -164,6 +164,43 @@ fn publish_only_publishes_completed_builds() {
     let requests = mock.requests();
     assert!(requests[0].contains("/api/v1/build_lists/1.json"));
     assert!(requests[1].contains("PUT /api/v1/build_lists/1/publish.json"));
+    mock.finish();
+}
+
+#[test]
+fn build_action_uses_put_endpoint() {
+    let mock = Mock::new(vec![(
+        200,
+        r#"{"build_list":{"message":"Build is queued for canceling"}}"#.to_string(),
+        String::new(),
+    )]);
+    build_action::run(&mock.config(), "cancel", vec!["42".to_string()]).unwrap();
+    let requests = mock.requests();
+    assert!(requests[0].contains("PUT /api/v1/build_lists/42/cancel.json"));
+    mock.finish();
+}
+
+#[test]
+fn build_list_passes_server_side_filters() {
+    let mock = Mock::new(vec![(
+        200,
+        r#"{"build_lists":[{"id":1,"status":0,"project":{"fullname":"djam/hello"},"arch":{"name":"x86_64"}}]}"#
+            .to_string(),
+        String::new(),
+    )]);
+    build_list::run(
+        &mock.config(),
+        build_list::BuildListOptions {
+            project: None,
+            page: 1,
+            per_page: 20,
+            filters: vec!["status=6000".to_string()],
+        },
+    )
+    .unwrap();
+    let request = &mock.requests()[0];
+    assert!(request.contains("GET /api/v1/build_lists.json"));
+    assert!(request.contains("filter%5Bstatus%5D=6000") || request.contains("filter[status]=6000"));
     mock.finish();
 }
 

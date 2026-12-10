@@ -24,7 +24,7 @@ pub fn run(config: &AbfConfig, ids: Vec<String>) -> Result<(), Error> {
             .unwrap_or(-1);
         // Обновлённый эталон разрешает публикацию и для уже опубликованных
         // и тестовых статусов.
-        if !matches!(status, 0 | 6000 | 8000 | 11000 | 12000) {
+        if !matches!(status, 0 | 6000 | 8000 | 11000 | 12000 | 14000) {
             println!("Build #{} has status {}, can not be published", id, status);
             continue;
         }

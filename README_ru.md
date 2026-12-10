@@ -24,11 +24,12 @@ Python-клиента из `/config/home/projects/ABF/abf-console-client-src`
 | `copy --pack` | ✅ архив `name-version.tar.gz` и очистка каталога |
 | Конфиг: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ |
 | Секреты: `plain`, `env`, `keyring`, `keepassxc`, `vault` | ✅ |
-| **Все 29 команд эталонного клиента** (включая `help`) | ✅ |
+| Все 29 команд эталонного клиента (включая `help`) | ✅ |
+| Дополнительно по API-документации: `build-action`, `build-list` | ✅ |
 | ETag-кэш `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
 | Интерактивный first-start при отсутствии конфига | ✅ |
 | `kpx` (источник секретов) | ⚠️ работает через `keepassxc-cli`, полный Browser API не реализован |
-| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (55 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
+| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (58 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
 
 ## Сборка
 
@@ -112,6 +113,8 @@ rabf search projects hello
 rabf info platforms
 rabf show buildlists -p djam/hello
 rabf publish 123 124
+rabf build-list -f status=6000 -f ownership=owned
+rabf build-action cancel 123
 rabf mock -c cooker-x86_64
 rabf alias add st status
 rabf locate update
