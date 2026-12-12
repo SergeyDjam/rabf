@@ -1,6 +1,6 @@
 [package]
 name = "rabf"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
 description = "ABF console client (abf-console-client) rewritten in Rust"
 license = "GPL-3.0-only"

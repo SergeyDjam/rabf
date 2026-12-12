@@ -117,7 +117,7 @@ Python 3-клиент. Что изменилось и перенесено в ra
 - `create` получил `--visibility`.
 - `store` печатает `path: hash`.
 - `get`/`remote` поддерживают `git@`-URI; для `default_group`, содержащего
-  `openmandriva`, группа не подставляется.
+  служебная группа, группа не подставляется.
 - Обновлены эвристики архитектур: `x86_64/aarch64` по умолчанию,
   `rosa2023.1` → `x86_64/aarch64/i686/riscv64/loongarch64`, cooker/rolling →
   `x86_64/znver1/aarch64` и т.п.

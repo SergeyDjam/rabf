@@ -1,9 +1,13 @@
 # rabf — ABF console client на Rust
 
+**Версия 0.7.1**
+
 `rabf` — репозиторий, реконструированный из сессии OpenCode
-«Миграция abf console на Rust» и **сверенный с эталонным исходным кодом**
-Python-клиента из `/config/home/projects/ABF/abf-console-client-src`
-(`abf.py`, `abf/model.py`, `abf/api/jsn.py`, `abf/console/{config,misc}.py`).
+«Миграция abf console на Rust» и сверенный с эталонными Python-клиентами
+`abf-console-client-src` и `abf-console-client-3.0.3.16` (`abf.py`,
+`abf/model.py`, `abf/api/jsn.py`, `abf/console/{config,misc,download}.py`).
+Поведение API дополнительно сверено с документацией ABF 2015 года
+(`abf-doc-master/content`: `abf/api/v1/*.md`, `file_store/api/v1/files.md`).
 
 [English README](README.md) · [Анализ сессии](ANALYSIS.md) · [Changelog](CHANGELOG.md) · [GPLv3](LICENSE)
 
@@ -11,25 +15,50 @@ Python-клиента из `/config/home/projects/ABF/abf-console-client-src`
 
 | Команда | Статус |
 |---|---|
-| `fetch` (`.abf.yml` → FileStore, SHA1, `--only`, хеши напрямую) | ✅ |
-| `put` (upload + `.abf.yml` + commit/push, `-f/-b/-s/-n/-a`) | ✅ |
-| `get` (git clone, `-b`, `git_uri`) | ✅ |
-| `store` (загрузка файла, печать SHA1) | ✅ |
-| `status` (ID/последние сборки, `-s`) | ✅ |
-| `build` (создание задач, `-p/-b/-t/-c/-s/-a/-r/-l`) | ✅ базовая реализация |
-| `publish`, `search`, `info`, `show`, `alias`, `locate`, `remote` | ✅ |
-| `update`, `destroy`, `add`, `remove`, `create-empty`, `fork`/`proj-alias` | ✅ |
-| `clean`, `chain-build`, `pullrequest`, `copy`, `rpmbuild`, `mock` (alias `mock-urpm`), `create` (SRPM) | ✅ |
-| `proj_alias`, `test` (проверки модели данных) | ✅ |
-| `copy --pack` | ✅ архив `name-version.tar.gz` и очистка каталога |
-| Конфиг: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ |
-| Секреты: `plain`, `env`, `keyring`, `keepassxc`, `vault` | ✅ |
-| Все 29 команд эталонного клиента (включая `help`) | ✅ |
-| Дополнительно по API-документации: `build-action`, `build-list` | ✅ |
-| ETag-кэш `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
-| Интерактивный first-start при отсутствии конфига | ✅ |
-| `kpx` (источник секретов) | ⚠️ работает через `keepassxc-cli`, полный Browser API не реализован |
-| Сборка/тесты | ✅ `cargo build --release`, `cargo test --release` (58 тестов), `cargo clippy --all-targets --locked -- -D warnings` |
+| `help` | ✅ готово |
+| `get` | ✅ готово |
+| `put` | ✅ готово (autoload через `[rules] put.autoload`) |
+| `store` | ✅ готово |
+| `update` | ✅ готово |
+| `fetch` | ✅ готово (SHA1, `--only`, хеши напрямую, докачка) |
+| `remote` | ✅ готово |
+| `show` | ✅ готово |
+| `locate` | ✅ готово |
+| `build` | ✅ готово (базовая авто-резолюция) |
+| `chain-build` | ✅ готово |
+| `mock` / `mock-urpm` | ✅ готово |
+| `rpmbuild` | ✅ готово (`-b b/s/a/p`, опциональный changelog) |
+| `publish` | ✅ готово (PUT, статусы 0/6000/8000/11000/12000/14000) |
+| `build-action` | ✅ готово (cancel, publish_testing, rerun_tests, reject_publish, create_container) |
+| `build-list` | ✅ готово (серверные фильтры) |
+| `copy` | ✅ готово (`--pack`) |
+| `pullrequest` | ✅ готово |
+| `fork` | ✅ готово |
+| `proj-alias` | ✅ готово |
+| `create-empty` | ✅ готово |
+| `create` (SRPM) | ✅ готово |
+| `destroy` | ✅ готово |
+| `add` | ✅ готово |
+| `remove` | ✅ готово |
+| `status` | ✅ готово |
+| `clean` | ✅ готово |
+| `search` | ✅ готово |
+| `info` | ✅ готово |
+| `alias` | ✅ готово |
+| `test` | ✅ готово |
+
+| Возможность | Статус |
+|---|---|
+| Конфиг: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ готово |
+| `[rules] put.autoload` (on/off/true/false) | ✅ готово |
+| Секреты: `plain`, `env`, `keyring`, `keepassxc`, `vault` | ✅ готово |
+| `kpx` (источник секретов) | ⚠️ частично (`keepassxc-cli`, без Browser API) |
+| ETag-кэш `/tmp/abf_cache` | ✅ готово |
+| Докачка из FileStore (HTTP Range) | ✅ готово |
+| Интерактивный first-start | ✅ готово |
+| CI: GNU/musl/Alpine 3.24/native exotic | ✅ готово |
+| Тесты / clippy | ✅ 58 тестов, `-D warnings` чисто |
+| Версия | **0.7.1** |
 
 ## Сборка
 
@@ -48,11 +77,12 @@ musl-сборка в **Alpine 3.24** и публикация всех артеф
 
 ## Сборка без OpenSSL
 
-Сборка полностью на **rustls**: `reqwest` без default-features + `rustls-tls`.
-Зависимость `git2`/`libgit2-sys` (тянет `openssl-sys` и `libz-sys`) удалена —
-git-операции идут через системный `git`, как в эталоне. Keyring использует
-чистый Rust-бэкенд `crypto-rust`. Проверено сборкой: `openssl-sys` больше не
-компилируется.
+Сборка по умолчанию полностью на **rustls** (`default = ["rustls"]`):
+`reqwest` без default-features + `rustls-tls`. Зависимость
+`git2`/`libgit2-sys` (тянет `openssl-sys` и `libz-sys`) удалена — git-операции
+идут через системный `git`, как в эталоне. Keyring использует чистый
+Rust-бэкенд `crypto-rust`. Для экзотических архитектур есть опциональные
+features `native-tls` и `native-tls-vendored` (static musl + vendored OpenSSL).
 
 ### Нативные static musl сборки для riscv64 / loongarch64
 
@@ -130,7 +160,9 @@ rabf create ./hello-1.0-1.src.rpm djam
 
 `put` по умолчанию обрабатывает только `Source*` из spec (патчи не загружаются,
 как в эталоне), пропускает текстовые и мелкие файлы, удаляет устаревшие записи
-того же пакета из `.abf.yml` и секцию `removed_sources`.
+того же пакета из `.abf.yml` и секцию `removed_sources`. При
+`[rules] put.autoload = true` он также скачивает отсутствующие URL-источники и
+восстанавливает файлы из FileStore по хешам из `.abf.yml` (см. «Конфигурация»).
 
 ## Структура
 

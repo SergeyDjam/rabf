@@ -4,6 +4,22 @@
 [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии следуют
 [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.7.1] — 2026-12-11
+
+### Fixed / Changed
+
+- README (EN/RU): таблица статусов развёрнута в полный список команд с явными
+  статусами (`✅ готово` / `✅ done`), без группировки и пустых ячеек.
+- README актуализирован под 0.7.x: источники `abf-console-client-src`,
+  `abf-console-client-3.0.3.16`, документация `abf-doc-master/content`,
+  `[rules] put.autoload`, `build-action`/`build-list`, CI и нативные сборки.
+- CHANGELOG: удалены ссылки на `OpenMandrivaSoftware`; релизные ссылки ведут
+  на `https://github.com/SergeyDjam/rabf/releases/tag/...`.
+- Корневой README: пути исправлены на `/config/legacy/home/projects/ABF`,
+  описание `rabf` обновлено, `abf-mcp` — 47 инструментов, версия 0.5.0.
+
+[0.7.1]: https://github.com/SergeyDjam/rabf/releases/tag/v0.7.1
+
 ## [0.7.0] — 2026-12-08
 
 ### Added
@@ -19,7 +35,7 @@
   документации.
 - Тесты на новые команды; всего 58 тестов.
 
-[0.7.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.7.0
+[0.7.0]: https://github.com/SergeyDjam/rabf/releases/tag/v0.7.0
 
 ## [0.6.3] — 2026-12-06
 
@@ -48,7 +64,7 @@
 - `cargo fmt`, `cargo build --release`, `cargo test --release` (58 тестов),
   `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
-[0.6.3]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.3
+[0.6.3]: https://github.com/SergeyDjam/rabf/releases/tag/v0.6.3
 
 ## [0.6.2] — 2026-12-05
 
@@ -72,7 +88,7 @@
 - `cargo fmt`, `cargo build --release`, `cargo test --release` (49 тестов),
   `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
-[0.6.2]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.2
+[0.6.2]: https://github.com/SergeyDjam/rabf/releases/tag/v0.6.2
 
 ## [0.6.1] — 2026-12-05
 
@@ -108,10 +124,10 @@
   `[user] changelog = enabled`.
 - `create`: добавлен `--visibility`.
 - `store`: вывод `path: hash`.
-- `get`/`remote`: поддержка `git@`-URI; `openmandriva` в `default_group`
-  не подставляет группу.
+- `get`/`remote`: поддержка `git@`-URI; для служебных групп в
+  `default_group` группа не подставляется.
 - Обновлены эвристики архитектур для rosa2019/2021/2023, cooker/rolling,
-  openmandriva 4.2.
+  платформы 4.2.
 - `put`: новые расширения архивов (`run`, `crate`, `tar.zst`, `tar.lzma`);
   JSON-файлы считаются текстовыми.
 - Конфиг: новый ключ `changelog` (`disabled` по умолчанию).
@@ -120,8 +136,8 @@
 
 - `cargo build --release`, `cargo test --release`, `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
-[0.6.1]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.1
-[0.6.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.6.0
+[0.6.1]: https://github.com/SergeyDjam/rabf/releases/tag/v0.6.1
+[0.6.0]: https://github.com/SergeyDjam/rabf/releases/tag/v0.6.0
 
 ## Unreleased
 
@@ -167,7 +183,7 @@
   тело, которое reqwest не декодирует).
 - Добавлен тест на условный `%{url}`; всего 45 тестов.
 
-[0.5.6]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.6
+[0.5.6]: https://github.com/SergeyDjam/rabf/releases/tag/v0.5.6
 
 ## [0.5.5] — 2026-12-01
 
@@ -178,7 +194,7 @@
   `rpm --eval`. `kernel-%{_arch}.config` → `kernel-x86_64.config`.
 - Добавлен тест раскрытия `%{_arch}`; всего 44 теста.
 
-[0.5.5]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.5
+[0.5.5]: https://github.com/SergeyDjam/rabf/releases/tag/v0.5.5
 
 ## [0.5.4] — 2026-12-01
 
@@ -192,7 +208,7 @@
   раскрывается до реального адреса и скачивается.
 - Добавлен тест на kernel-спецификацию; всего 43 теста.
 
-[0.5.4]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.4
+[0.5.4]: https://github.com/SergeyDjam/rabf/releases/tag/v0.5.4
 
 ## [0.5.3] — 2026-11-30
 
@@ -211,7 +227,7 @@
 - `serde_json` с `preserve_order` — порядок полей ответа сохраняется.
 - 3 новых теста форматирования `show`; всего 42 теста.
 
-[0.5.3]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.3
+[0.5.3]: https://github.com/SergeyDjam/rabf/releases/tag/v0.5.3
 
 ## [0.5.2] — 2026-11-30
 
@@ -224,7 +240,7 @@
 - Тест на мок-сервере: восстановление отсутствующего исходника и обновление
   `.abf.yml`. Всего 40 тестов.
 
-[0.5.2]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.2
+[0.5.2]: https://github.com/SergeyDjam/rabf/releases/tag/v0.5.2
 
 ## [0.5.1] — 2026-11-30
 
@@ -237,7 +253,7 @@
   `rpm --eval`.
 - Добавлен тест на раскрытие макросов. Всего 39 тестов.
 
-[0.5.1]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.1
+[0.5.1]: https://github.com/SergeyDjam/rabf/releases/tag/v0.5.1
 
 ## [0.5.0] — 2026-11-30
 
@@ -259,7 +275,7 @@
 - `cargo fmt --all`, `cargo build --release`, `cargo test --release`
   (38 тестов), `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
-[0.5.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.5.0
+[0.5.0]: https://github.com/SergeyDjam/rabf/releases/tag/v0.5.0
 
 ## [0.4.0] — 2026-11-30
 
@@ -287,7 +303,7 @@
 - `cargo fmt --all`, `cargo build --release`, `cargo test --release`
   (33 теста), `cargo clippy --all-targets --locked -- -D warnings` — успешно.
 
-[0.4.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.4.0
+[0.4.0]: https://github.com/SergeyDjam/rabf/releases/tag/v0.4.0
 
 ## [0.3.0] — 2026-11-28
 
@@ -314,7 +330,7 @@
 - `cargo fmt --all && cargo build --release && cargo test --release` — успешно, 7 тестов.
 - `cargo clippy --all-targets --locked -- -D warnings` — успешно, 0 предупреждений.
 
-[0.3.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.3.0
+[0.3.0]: https://github.com/SergeyDjam/rabf/releases/tag/v0.3.0
 
 ## [0.2.1] — 2026-11-28
 
@@ -332,7 +348,7 @@
   (в т.ч. в сборочном окружении rpmbuild `/home/builder/rpmbuild/BUILD/projects/rabf`);
   3 unit-теста и 4 интеграционных теста прошли. `openssl-sys` в сборке отсутствует.
 
-[0.2.1]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.2.1
+[0.2.1]: https://github.com/SergeyDjam/rabf/releases/tag/v0.2.1
 
 ## [0.2.0] — 2026-11-27
 
@@ -384,5 +400,5 @@
 - `fetch` и `put`, TOML-конфиг, источники секретов, Dockerfile, RPM spec, CI.
 - Документация: `README.md`, `README_ru.md`, `ANALYSIS.md`, `LICENSE` (GPLv3).
 
-[0.2.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.2.0
-[0.1.0]: https://github.com/OpenMandrivaSoftware/abf-console-client/releases/tag/v0.1.0
+[0.2.0]: https://github.com/SergeyDjam/rabf/releases/tag/v0.2.0
+[0.1.0]: https://github.com/SergeyDjam/rabf/releases/tag/v0.1.0

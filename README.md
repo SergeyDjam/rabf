@@ -1,9 +1,13 @@
 # rabf — ABF console client in Rust
 
+**Version 0.7.1**
+
 `rabf` was reconstructed from the OpenCode session «Миграция abf console на Rust»
-and then **verified against the reference Python client** in
-`/config/home/projects/ABF/abf-console-client-src` (`abf.py`, `abf/model.py`,
-`abf/api/jsn.py`, `abf/console/{config,misc}.py`).
+and verified against the reference Python clients in
+`abf-console-client-src` and `abf-console-client-3.0.3.16` (`abf.py`,
+`abf/model.py`, `abf/api/jsn.py`, `abf/console/{config,misc,download}.py`).
+API behaviour was additionally checked against the 2015 ABF documentation in
+`abf-doc-master/content` (`abf/api/v1/*.md`, `file_store/api/v1/files.md`).
 
 [Русская версия](README_ru.md) · [Session analysis](ANALYSIS.md) · [Changelog](CHANGELOG.md) · [GPLv3](LICENSE)
 
@@ -11,25 +15,50 @@ and then **verified against the reference Python client** in
 
 | Command | Status |
 |---|---|
-| `fetch` (`.abf.yml` → FileStore, SHA1, `--only`, direct hashes) | ✅ |
-| `put` (upload + `.abf.yml` + commit/push, `-f/-b/-s/-n/-a`) | ✅ |
-| `get` (git clone, `-b`, `git_uri`) | ✅ |
-| `store` (upload file, print SHA1) | ✅ |
-| `status` (IDs / last builds, `-s`) | ✅ |
-| `build` (create build tasks, `-p/-b/-t/-c/-s/-a/-r/-l`) | ✅ basic |
-| `publish`, `search`, `info`, `show`, `alias`, `locate`, `remote` | ✅ |
-| `update`, `destroy`, `add`, `remove`, `create-empty`, `fork`/`proj-alias` | ✅ |
-| `clean`, `chain-build`, `pullrequest`, `copy`, `rpmbuild`, `mock` (alias `mock-urpm`), `create` (SRPM) | ✅ |
-| `proj-alias`, `test` (data model self-test) | ✅ |
-| `copy --pack` | ✅ tarball + directory cleanup |
-| Config: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ |
-| Secrets: `plain`, `env`, `keyring`, `keepassxc`, `vault` | ✅ |
-| All 29 reference commands (including `help`) | ✅ |
-| Extra API-doc commands: `build-action`, `build-list` | ✅ |
-| ETag cache `/tmp/abf_cache` (If-None-Match / 304) | ✅ |
-| Interactive first-start | ✅ |
-| `kpx` secret source | ⚠️ uses `keepassxc-cli`; full Browser API not implemented |
-| Build/tests | ✅ `cargo build --release`, `cargo test --release` (58 tests), `cargo clippy --all-targets --locked -- -D warnings` |
+| `help` | ✅ done |
+| `get` | ✅ done |
+| `put` | ✅ done (autoload via `[rules] put.autoload`) |
+| `store` | ✅ done |
+| `update` | ✅ done |
+| `fetch` | ✅ done (SHA1, `--only`, direct hashes, resumable) |
+| `remote` | ✅ done |
+| `show` | ✅ done |
+| `locate` | ✅ done |
+| `build` | ✅ done (basic auto-resolution) |
+| `chain-build` | ✅ done |
+| `mock` / `mock-urpm` | ✅ done |
+| `rpmbuild` | ✅ done (`-b b/s/a/p`, optional changelog) |
+| `publish` | ✅ done (PUT, statuses 0/6000/8000/11000/12000/14000) |
+| `build-action` | ✅ done (cancel, publish_testing, rerun_tests, reject_publish, create_container) |
+| `build-list` | ✅ done (server-side filters) |
+| `copy` | ✅ done (`--pack`) |
+| `pullrequest` | ✅ done |
+| `fork` | ✅ done |
+| `proj-alias` | ✅ done |
+| `create-empty` | ✅ done |
+| `create` (SRPM) | ✅ done |
+| `destroy` | ✅ done |
+| `add` | ✅ done |
+| `remove` | ✅ done |
+| `status` | ✅ done |
+| `clean` | ✅ done |
+| `search` | ✅ done |
+| `info` | ✅ done |
+| `alias` | ✅ done |
+| `test` | ✅ done |
+
+| Feature | Status |
+|---|---|
+| Config: INI `~/.abfcfg` → TOML `~/.config/abf/config.toml` | ✅ done |
+| `[rules] put.autoload` (on/off/true/false) | ✅ done |
+| Secrets: `plain`, `env`, `keyring`, `keepassxc`, `vault` | ✅ done |
+| `kpx` secret source | ⚠️ partial (`keepassxc-cli` fallback, no Browser API) |
+| ETag cache `/tmp/abf_cache` | ✅ done |
+| Resumable FileStore downloads (HTTP Range) | ✅ done |
+| Interactive first-start | ✅ done |
+| CI: GNU/musl/Alpine 3.24/native exotic | ✅ done |
+| Tests / clippy | ✅ 58 tests, `-D warnings` clean |
+| Version | **0.7.1** |
 
 ## Build
 
@@ -107,14 +136,17 @@ rabf create ./hello-1.0-1.src.rpm djam
 `put` processes only `Source*` entries from the spec by default (patches are
 not uploaded, as in the reference), skips text/small files, removes stale
 entries of the same package from `.abf.yml` and drops `removed_sources`.
+With `[rules] put.autoload = true` it also downloads missing URL sources and
+restores files from FileStore by hashes in `.abf.yml` (see Configuration).
 
 ## Build note
 
-The build is pure **rustls**: `reqwest` with `default-features = false` +
-`rustls-tls`. The `git2` dependency (which pulls `libgit2-sys` →
-`openssl-sys`/`libz-sys`) has been removed — git operations now use the system
-`git` CLI, exactly like the reference client. `keyring` uses its pure-Rust
-`crypto-rust` backend. Verified: `openssl-sys` is no longer compiled.
+The default build is pure **rustls** (`default = ["rustls"]`): `reqwest` with
+`default-features = false` + `rustls-tls`. The `git2` dependency (which pulls
+`libgit2-sys` → `openssl-sys`/`libz-sys`) has been removed — git operations use
+the system `git` CLI, exactly like the reference client. `keyring` uses its
+pure-Rust `crypto-rust` backend. For exotic architectures there are optional
+`native-tls` and `native-tls-vendored` features (static musl + vendored OpenSSL).
 
 ## Deliberate differences
 
