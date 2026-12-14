@@ -1,6 +1,6 @@
 # rabf — ABF console client на Rust
 
-**Версия 0.7.1**
+**Версия 0.7.3**
 
 `rabf` — репозиторий, реконструированный из сессии OpenCode
 «Миграция abf console на Rust» и сверенный с эталонными Python-клиентами
@@ -57,8 +57,8 @@
 | Докачка из FileStore (HTTP Range) | ✅ готово |
 | Интерактивный first-start | ✅ готово |
 | CI: GNU/musl/Alpine 3.24/native exotic | ✅ готово |
-| Тесты / clippy | ✅ 58 тестов, `-D warnings` чисто |
-| Версия | **0.7.1** |
+| Тесты / clippy | ✅ 59 тестов, `-D warnings` чисто |
+| Версия | **0.7.3** |
 
 ## Сборка
 

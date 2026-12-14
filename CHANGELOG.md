@@ -4,6 +4,36 @@
 [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/), версии следуют
 [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.7.3] — 2026-12-14
+
+### Fixed
+
+- Устранена причина ошибок `network error: error sending request for url
+  (https://file-store.rosa.ru/api/v1/upload)` на больших файлах: у
+  `reqwest::blocking::Client` по умолчанию таймаут **30 секунд на весь запрос**.
+  Архив 64.8 МБ при ~590 КБ/с грузится почти 2 минуты, поэтому запрос
+  обрывался. Теперь загрузка в FileStore идёт отдельным клиентом без общего
+  таймаута (connect timeout 30s остаётся), как в эталонном Python-клиенте.
+- Скачивание по URL/из FileStore также без общего 30-секундного таймаута —
+  большие архивы больше не уходят в fallback `wget`.
+- `put`: `download_url` больше не таймаутится через 30s и не переключается на
+  wget только из-за размера файла.
+
+[0.7.3]: https://github.com/SergeyDjam/rabf/releases/tag/v0.7.3
+
+## [0.7.2] — 2026-12-14
+
+### Fixed
+
+- FileStore-загрузка и скачивание повторяются до 3 раз с задержкой 1s/2s
+  при transient-ошибках (обрыв соединения, HTTP 5xx). Устраняет случайные
+  `network error: error sending request for url (.../api/v1/upload)`.
+- При повторной загрузке файл перечитывается, лишняя копия большого архива
+  в памяти не держится.
+- Тест на retry-логику; всего 59 тестов.
+
+[0.7.2]: https://github.com/SergeyDjam/rabf/releases/tag/v0.7.2
+
 ## [0.7.1] — 2026-12-11
 
 ### Fixed / Changed

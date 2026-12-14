@@ -9,6 +9,7 @@ use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, ETAG, IF_NONE_MATCH
 use reqwest::StatusCode;
 use serde_json::Value;
 use std::path::PathBuf;
+use std::time::Duration;
 
 pub struct ApiClient {
     pub client: Client,
@@ -16,7 +17,7 @@ pub struct ApiClient {
 }
 
 impl ApiClient {
-    pub fn new(config: AbfConfig) -> Result<Self, Error> {
+    fn auth_headers(config: &AbfConfig) -> Result<HeaderMap, Error> {
         let login = config.get_login()?;
         let password = config.get_password()?;
         let auth = STANDARD.encode(format!("{}:{}", login, password));
@@ -29,9 +30,31 @@ impl ApiClient {
         let auth_value = HeaderValue::from_str(&format!("Basic {}", auth))
             .map_err(|e| Error::Config(format!("invalid authorization header: {}", e)))?;
         headers.insert(AUTHORIZATION, auth_value);
+        Ok(headers)
+    }
 
-        let client = Client::builder().default_headers(headers).build()?;
+    pub fn new(config: AbfConfig) -> Result<Self, Error> {
+        let headers = Self::auth_headers(&config)?;
+        // Таймаут по умолчанию 30s действует на весь запрос; для обычных
+        // API-вызовов этого достаточно.
+        let client = Client::builder()
+            .default_headers(headers)
+            .connect_timeout(Duration::from_secs(30))
+            .build()?;
         Ok(Self { client, config })
+    }
+
+    /// Отдельный клиент для загрузки в FileStore: без общего таймаута.
+    /// У reqwest blocking по умолчанию timeout = 30s на весь запрос, а
+    /// 64-мегабайтный архив при 590 КБ/с грузится ~2 минуты — эталонный
+    /// abf (Python http.client) таймаута не имеет.
+    pub fn upload_client(&self) -> Result<Client, Error> {
+        let headers = Self::auth_headers(&self.config)?;
+        Ok(Client::builder()
+            .default_headers(headers)
+            .connect_timeout(Duration::from_secs(30))
+            .timeout(None)
+            .build()?)
     }
 
     pub fn file_store_url(&self) -> &str {

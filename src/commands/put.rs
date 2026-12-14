@@ -269,6 +269,8 @@ fn download_url(url: &str, dest: &std::path::Path) -> Result<(), Error> {
     let reqwest_result = (|| -> Result<(), Error> {
         let client = reqwest::blocking::Client::builder()
             .user_agent(format!("rabf/{}", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(std::time::Duration::from_secs(30))
+            .timeout(None)
             .build()?;
         let response = client.get(url).send()?;
         if !response.status().is_success() {

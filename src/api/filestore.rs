@@ -12,6 +12,7 @@ use reqwest::StatusCode;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::Path;
+use std::time::Duration;
 
 /// Скачать URL с докачкой (как в `abf/console/download.py` эталона 3.0.3.16,
 /// но без бага: при `Range` файл открывается на дозапись, а не перезаписывается).
@@ -22,12 +23,24 @@ pub fn download_resumable(url: &str, dest: &Path, show_progress: bool) -> Result
         .map(|m| m.len())
         .filter(|len| *len > 0);
 
-    let client = reqwest::blocking::Client::builder().build()?;
-    let mut request = client.get(url);
-    if let Some(offset) = existing {
-        request = request.header(RANGE, format!("bytes={}-", offset));
-    }
-    let mut response = request.send()?;
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(30))
+        .timeout(None)
+        .build()?;
+    let mut response = retry_network("download", || {
+        let mut request = client.get(url);
+        if let Some(offset) = existing {
+            request = request.header(RANGE, format!("bytes={}-", offset));
+        }
+        let response = request.send()?;
+        if response.status().is_server_error() {
+            return Err(Error::Api(format!(
+                "download failed: HTTP {}",
+                response.status()
+            )));
+        }
+        Ok(response)
+    })?;
 
     // Сервер сообщил, что запрошенный диапазон уже полностью есть локально.
     if response.status() == StatusCode::RANGE_NOT_SATISFIABLE {
@@ -101,6 +114,32 @@ pub fn download_resumable(url: &str, dest: &Path, show_progress: bool) -> Result
     Ok(())
 }
 
+/// Повторить сетевую операцию при transient-ошибках (обрыв соединения, 5xx).
+fn retry_network<T>(label: &str, mut op: impl FnMut() -> Result<T, Error>) -> Result<T, Error> {
+    let mut delay = Duration::from_secs(1);
+    for attempt in 1..=3 {
+        match op() {
+            Ok(value) => return Ok(value),
+            Err(err) => {
+                let retryable = matches!(err, Error::Network(_))
+                    || matches!(&err, Error::Api(message) if message.contains("HTTP 5"));
+                if !retryable || attempt == 3 {
+                    return Err(err);
+                }
+                eprintln!(
+                    "warning: {} failed ({}), retry {}/3...",
+                    label,
+                    err,
+                    attempt + 1
+                );
+                std::thread::sleep(delay);
+                delay *= 2;
+            }
+        }
+    }
+    unreachable!()
+}
+
 impl ApiClient {
     /// Скачать файл по SHA1: `{file_store_url}/api/v1/file_stores/{sha1}`.
     /// Как в эталоне, запрос идёт без Authorization.
@@ -141,14 +180,25 @@ impl ApiClient {
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
             .ok_or_else(|| Error::Config("invalid file name".to_string()))?;
-        let content = std::fs::read(file_path)?;
-        let part = Part::bytes(content)
-            .file_name(file_name)
-            .mime_str("application/octet-stream")?;
-        let form = Form::new().part("file_store[file]", part);
         let url = format!("{}/api/v1/upload", self.file_store_url());
-
-        let response = self.client.post(&url).multipart(form).send()?;
+        let upload_client = self.upload_client()?;
+        let response = retry_network("upload", || {
+            // Файл перечитывается на каждой попытке, чтобы не держать
+            // лишнюю копию в памяти для больших архивов.
+            let content = std::fs::read(file_path)?;
+            let part = Part::bytes(content)
+                .file_name(file_name.clone())
+                .mime_str("application/octet-stream")?;
+            let form = Form::new().part("file_store[file]", part);
+            let response = upload_client.post(&url).multipart(form).send()?;
+            if response.status().is_server_error() {
+                return Err(Error::Api(format!(
+                    "upload failed: HTTP {}",
+                    response.status()
+                )));
+            }
+            Ok(response)
+        })?;
         if !response.status().is_success() {
             return Err(Error::Api(format!(
                 "upload failed: HTTP {}",
@@ -169,6 +219,22 @@ mod tests {
     use super::*;
     use std::io::{Read, Write};
     use std::net::TcpListener;
+
+    #[test]
+    fn retries_transient_errors() {
+        let attempts = std::cell::Cell::new(0);
+        let result = retry_network("test", || {
+            let n = attempts.get() + 1;
+            attempts.set(n);
+            if n < 3 {
+                Err(Error::Api("HTTP 503".to_string()))
+            } else {
+                Ok("ok")
+            }
+        });
+        assert_eq!(result.unwrap(), "ok");
+        assert_eq!(attempts.get(), 3);
+    }
 
     #[test]
     fn download_resumes_from_local_offset() {
